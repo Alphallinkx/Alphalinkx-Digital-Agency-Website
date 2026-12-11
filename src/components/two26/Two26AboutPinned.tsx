@@ -5,75 +5,95 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 const ABOUT_TEXT =
-  'We believe creative work needs focus. That’s why we keep our team tight and our involvement high, so every project gets our full attention. We build brands from scratch or make them better.';
+  'Good businesses deserve to be seen. We bring creativity, technology and strategy together to build meaningful digital experiences that attract the right people and drive real business growth. Because looking good is only the beginning.';
+
+const ABOUT_WORDS = ABOUT_TEXT.split(' ');
+const TO_ORANGE_DURATION = 0.35;
+const TO_BLACK_DURATION = 0.65;
+const LETTER_DURATION = TO_ORANGE_DURATION + TO_BLACK_DURATION;
+const TEXT_DURATION = 6;
+const LABEL_STYLE = 'z-20 rounded-full px-2 py-2 font-display text-xs font-bold uppercase leading-tight tracking-normal shadow-sm sm:px-3 sm:tracking-wide lg:absolute lg:px-6 lg:py-2.5 lg:text-base lg:leading-tight';
+
+const LABEL_REVEALS = {
+  creativity: { progress: 0.27, x: -32, y: 12, fromRotation: -8, rotation: 5 },
+  growth: { progress: 0.78, x: 32, y: -12, fromRotation: 8, rotation: -4 },
+  beginning: { progress: 1, x: 24, y: 4, fromRotation: 6, rotation: 2 },
+} as const;
 
 export const Two26AboutPinned: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const paraRef = useRef<HTMLParagraphElement>(null);
-  const pill1Ref = useRef<HTMLDivElement>(null);
-  const pill2Ref = useRef<HTMLDivElement>(null);
-  const pill3Ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
     const section = sectionRef.current;
     const para = paraRef.current;
-    const pill1 = pill1Ref.current;
-    const pill2 = pill2Ref.current;
-    const pill3 = pill3Ref.current;
 
     if (!section || !para) return;
 
-    const wordSpans = para.querySelectorAll('.about-word');
+    const letters = Array.from(para.querySelectorAll('.about-letter'));
+    const labels = section.querySelectorAll<HTMLElement>('[data-reveal-label]');
+    const reveals = Array.from(labels).flatMap((label) => {
+      const word = label.dataset.revealLabel as keyof typeof LABEL_REVEALS;
+      const lastLetter = para.querySelector(`[data-reveal-word="${word}"]`)?.lastElementChild;
+      return lastLetter ? [{ label, index: letters.indexOf(lastLetter), ...LABEL_REVEALS[word] }] : [];
+    });
+    // Set the pace between trigger words while keeping every letter in reading order.
+    const milestones = [
+      { index: 0, time: 0 },
+      ...reveals.map(({ index, progress }) => ({ index, time: progress * TEXT_DURATION - LETTER_DURATION })),
+    ];
+    const letterStart = (index: number) => {
+      const nextIndex = milestones.findIndex((milestone, i) => i > 0 && index <= milestone.index);
+      if (nextIndex === -1) return TEXT_DURATION - LETTER_DURATION;
+      const from = milestones[nextIndex - 1];
+      const to = milestones[nextIndex];
+      return gsap.utils.mapRange(from.index, to.index, from.time, to.time, index);
+    };
 
     const viewport = gsap.matchMedia();
-    viewport.add({
-      motion: '(prefers-reduced-motion: no-preference)',
-      canPin: '(min-width: 768px) and (min-height: 1200px)',
-    }, ({ conditions }) => {
-      if (!conditions?.motion) return;
-      const { canPin } = conditions;
+    viewport.add('(prefers-reduced-motion: no-preference)', () => {
+      const pinStart = () => {
+        const headerHeight = 76;
+        const topPadding = parseFloat(getComputedStyle(section).paddingTop);
+        return gsap.utils.clamp(
+          headerHeight - topPadding,
+          headerHeight,
+          window.innerHeight - section.offsetHeight,
+        );
+      };
+      const revealDistance = () => Math.round(gsap.utils.clamp(620, 1100, window.innerHeight * 1.1));
+      gsap.set(letters, { color: '#ffa57d' });
+
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: canPin ? 'top top' : 'top 80%',
-          end: canPin ? '+=1200' : 'bottom 55%',
-          pin: canPin,
-          scrub: 0.8,
+          start: () => `top ${pinStart()}px`,
+          end: () => `+=${revealDistance()}`,
+          pin: true,
+          pinSpacing: true,
+          scrub: 0.25,
           anticipatePin: 1,
         },
       });
 
-      // Scrub words from muted orange to deep black
-      tl.to(wordSpans, {
-        opacity: 1,
-        color: '#000000',
-        stagger: 0.05,
-        ease: 'power1.inOut',
-      });
+      tl.to(letters, {
+        keyframes: [
+          { color: '#ff5400', duration: TO_ORANGE_DURATION, ease: 'sine.inOut' },
+          { color: '#000000', duration: TO_BLACK_DURATION, ease: 'sine.inOut' },
+        ],
+        stagger: letterStart,
+      }, 0);
 
-      // Floating pills scrub into place with slight physics
-      if (pill1 && pill2 && pill3) {
+      reveals.forEach(({ label, index, x, y, fromRotation, rotation }) => {
         tl.fromTo(
-          pill1,
-          { x: -60, y: 30, rotation: -12, opacity: 0 },
-          { x: 0, y: 0, rotation: 5, opacity: 1, ease: 'power2.out' },
-          0.1
+          label,
+          { x, y, rotation: fromRotation, autoAlpha: 0 },
+          { x: 0, y: 0, rotation, autoAlpha: 1, duration: 0.4, ease: 'power2.out' },
+          letterStart(index) + LETTER_DURATION,
         );
-        tl.fromTo(
-          pill2,
-          { x: 70, y: -40, rotation: 10, opacity: 0 },
-          { x: 0, y: 0, rotation: -4, opacity: 1, ease: 'power2.out' },
-          0.2
-        );
-        tl.fromTo(
-          pill3,
-          { x: 40, y: 50, rotation: 14, opacity: 0 },
-          { x: 0, y: 0, rotation: 2, opacity: 1, ease: 'power2.out' },
-          0.3
-        );
-      }
+      });
     }, section);
 
     return () => viewport.revert();
@@ -83,7 +103,7 @@ export const Two26AboutPinned: React.FC = () => {
     <section
       ref={sectionRef}
       id="about"
-      className="two26-about relative w-full border-b border-[#DAD1CC] overflow-hidden pt-6 pb-16 sm:pt-8 sm:pb-20 select-none"
+      className="two26-about relative w-full overflow-hidden pt-10 pb-24 sm:pt-12 xl:pt-16 2xl:pt-20 2xl:pb-28 select-none"
     >
       <div className="relative z-10 w-full max-w-[1480px] mx-auto px-6 sm:px-12 flex flex-col items-center text-center">
         {/* Eyebrow Label */}
@@ -93,42 +113,44 @@ export const Two26AboutPinned: React.FC = () => {
 
         {/* Pinned Kinetic Statement */}
         <div className="relative w-full">
-          {/* Floating Pill 1: Left */}
-          <div
-            ref={pill1Ref}
-            className="hidden lg:inline-flex absolute -top-12 left-0 z-20 bg-[#FF5400] text-white px-5 py-2 rounded-full font-mono text-[12px] font-bold tracking-[0.06em] uppercase shadow-sm cursor-default"
-          >
-            Obsessed with ROI
-          </div>
-
-          {/* Floating Pill 2: Right Top */}
-          <div
-            ref={pill2Ref}
-            className="hidden lg:inline-flex absolute -top-8 right-0 z-20 bg-[#000000] text-white px-5 py-2 rounded-full font-mono text-[12px] font-bold tracking-[0.06em] uppercase shadow-sm cursor-default"
-          >
-            Data meets high craft
-          </div>
-
-          {/* Floating Pill 3: Right Bottom */}
-          <div
-            ref={pill3Ref}
-            className="hidden lg:inline-flex absolute -bottom-10 right-14 z-20 bg-[#FDF8F5] text-[#000000] border border-[#DAD1CC] px-5 py-2 rounded-full font-mono text-[12px] font-bold tracking-[0.06em] uppercase shadow-sm cursor-default"
-          >
-            Allergic to generic
+          <div className="-mx-3 mb-3 flex items-center justify-between gap-2 sm:mx-0 lg:mb-0">
+            <div
+              data-reveal-label="creativity"
+              className={`${LABEL_STYLE} bg-[#FF5400] text-white lg:-top-14 lg:left-0`}
+            >
+              Creative by nature
+            </div>
+            <div
+              data-reveal-label="growth"
+              className={`${LABEL_STYLE} ml-auto bg-black text-white lg:-top-12 lg:right-0`}
+            >
+              Engineered to grow
+            </div>
           </div>
 
           <p
             ref={paraRef}
-            className="font-display font-bold text-[32px] sm:text-[46px] md:text-[54px] lg:text-[72px] xl:text-[100px] leading-[1.08] tracking-[-0.03em] text-[#333333]"
+            aria-hidden="true"
+            className="font-display font-bold text-[clamp(25px,7.7vw,30px)] sm:text-[clamp(30px,6.6svh,42px)] md:text-[clamp(32px,7svh,49px)] lg:text-[clamp(46px,8.8svh,64px)] xl:text-[clamp(54px,8.8svh,88px)] leading-[1.08] tracking-[-0.03em] text-black"
           >
-            {ABOUT_TEXT.split(' ').map((word, idx) => (
-              <span key={idx} className="inline-block whitespace-nowrap mr-[0.25em]">
-                <span className="about-word inline-block transition-colors will-change-transform opacity-30 text-[#FF5400] motion-reduce:opacity-100 motion-reduce:text-black">
-                  {word}
+            {ABOUT_WORDS.map((word, idx) => (
+              <React.Fragment key={idx}>
+                {idx > 0 && ' '}
+                <span className="inline-block whitespace-nowrap" data-reveal-word={word.replace(/[,.]$/, '')}>
+                  {Array.from(word, (letter, index) => (
+                    <span key={index} className="about-letter">{letter}</span>
+                  ))}
                 </span>
-              </span>
+              </React.Fragment>
             ))}
           </p>
+          <p className="sr-only">{ABOUT_TEXT}</p>
+          <div
+            data-reveal-label="beginning"
+            className={`${LABEL_STYLE} mt-1 ml-auto w-fit border border-[#DAD1CC] bg-[#FDF8F5] text-black lg:top-full lg:right-14`}
+          >
+            Never ordinary
+          </div>
         </div>
       </div>
     </section>

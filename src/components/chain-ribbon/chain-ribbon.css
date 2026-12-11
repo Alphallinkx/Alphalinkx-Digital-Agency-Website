@@ -1,0 +1,43 @@
+/* Alphalinkx chain ribbon — pairs with chainRibbonEngine.js */
+.cr { position: relative; width: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+.cr-section {
+  container-type: inline-size;
+  padding-top: clamp(24px, 3vw, 48px);
+}
+/* Reserve the ribbon's height while the engine initializes. */
+.cr-viewport {
+  --cr-band: clamp(84px, 8cqw, 152px);
+  --cr-arch: max(14.8cqw, calc(var(--cr-band) * 1.85));
+  --cr-top: max(0px, calc(var(--cr-band) * .5 + 2px - var(--cr-arch) * .214));
+  min-height: calc(var(--cr-arch) * 1.05 + var(--cr-band) * .72 + var(--cr-top));
+}
+@container (width < 600px) {
+  .cr-viewport { --cr-arch: max(14.8cqw, calc(var(--cr-band) * 1.55)); }
+}
+.cr-back { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; transform: translateZ(0); }
+.cr-motion { position: relative; display: block; width: 100%; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; }
+.cr.is-drag .cr-motion { cursor: grabbing; }
+.cr-back path { fill: none; }
+.cr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* flat band */
+.cr-band { stroke-linecap: round; }
+.cr-face { stroke: #FF5400; }
+.cr-grain { opacity: .055; }
+.cr-motion { font-family: "Inter Tight", Inter, ui-sans-serif, system-ui, sans-serif; }
+
+.cr-cable, .cr-sprites { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cr-cable path { fill: none; stroke: #fff0e4; stroke-linecap: round; }
+.cr-cable path:first-child { stroke: rgba(120, 30, 0, .28); }
+.cr-sprite, .cr-bead, .cr-light { position: absolute; top: 0; left: 0; pointer-events: none; }
+.cr-bead {
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 33%, #fff 0 15%, #fbe9de 20%);
+  box-shadow: 0 .14em rgba(110, 25, 0, .32);
+}
+.cr-light {
+  height: 4px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, white, transparent);
+  opacity: 0;
+}

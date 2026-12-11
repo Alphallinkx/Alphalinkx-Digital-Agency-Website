@@ -47,7 +47,7 @@ export function Two26Hero() {
 
       <motion.div
         data-hero-enter
-        initial={reduceMotion ? false : { opacity: 0, y: 17 }}
+        initial={{ opacity: 0, y: 17 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.82, ease: entranceEase }}
         className="max-w-full"
@@ -60,7 +60,7 @@ export function Two26Hero() {
 
       <motion.p
         data-hero-enter
-        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.68, delay: 0.15, ease: entranceEase }}
         className="mx-auto mt-[10px] max-w-[680px] px-2 font-sans text-[16px] leading-[1.45] text-[#333333] sm:text-[18px] lg:text-[20px]"

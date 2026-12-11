@@ -14,6 +14,7 @@ const serviceAliases = {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  allowedDevOrigins: ['192.168.1.12'],
   poweredByHeader: false,
   outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)),
   transpilePackages: ['three', '@react-three/fiber', '@react-three/drei', 'lucide-react', 'motion'],

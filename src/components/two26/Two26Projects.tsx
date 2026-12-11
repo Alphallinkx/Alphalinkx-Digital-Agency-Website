@@ -1,181 +1,188 @@
 'use client';
 
-import React, { useRef } from 'react';
+import { useEffect, useRef, type PointerEvent } from 'react';
 import Link from 'next/link';
-import { motion, useScroll, useTransform } from 'motion/react';
-import { MagneticHeading } from '../common/MagneticHeading';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowUpRight } from 'lucide-react';
 import { Two26Button } from '../common/Two26Button';
+import styles from './two26-projects.module.css';
 
-interface Project {
-  slug: string;
-  client: string;
-  title: string;
-  category: string;
-  year: string;
-  tags: string[];
-  image: string;
-  metrics: string;
-}
-
-const PROJECTS: Project[] = [
+const projects = [
   {
     slug: 'nexus-robotics',
-    client: 'NEXUS ROBOTICS',
-    title: 'Autonomous Industrial Systems',
+    client: 'Nexus Robotics',
     category: 'Full-Stack Web & 3D Interactive',
-    year: '2026',
-    tags: ['Next.js', 'Three.js', 'GEO / AEO', 'Conversion Funnel'],
-    image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1400&q=85',
-    metrics: '+340% Pipeline Velocity',
+    image: 'nexus',
+    mark: <path d="M6 26V6h4.8l10.4 12V6H26v20h-4.8L10.8 14v12z" />,
+    badge: styles.blueBadge,
   },
   {
     slug: 'strata-cloud',
-    client: 'STRATA CLOUD',
-    title: 'Enterprise Infrastructure Platform',
+    client: 'Strata Cloud',
     category: 'Brand Architecture & Hyper-Performance Web',
-    year: '2026',
-    tags: ['Design System', 'SEO Architecture', 'Speed 100/100', 'Stripe Integration'],
-    image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1400&q=85',
-    metrics: '$2.8M Added Contract Value',
+    image: 'strata',
+    mark: <path d="m4 11 11-6 13 5-11 6zm0 6 3.4-1.9 9.6 3.8 7.6-4.2L28 16l-11 6zm0 6 3.4-1.9 9.6 3.8 7.6-4.2L28 22l-11 6z" />,
+    badge: styles.greenBadge,
   },
   {
     slug: 'aura-health',
-    client: 'AURA HEALTH',
-    title: 'Clinical Intelligence Interface',
+    client: 'Aura Health',
     category: 'High-Intent Landing Pages & Paid Search',
-    year: '2026',
-    tags: ['A/B Testing', 'Google Ads 6.8x ROAS', 'HIPAA Compliant', 'Mobile First'],
-    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1400&q=85',
-    metrics: '6.8x ROAS on Paid Media',
+    image: 'aura',
+    mark: (
+      <>
+        <path d="M16 13c-5.2 0-8-2.4-8-5.3 0-1.8 1.4-3.2 3.2-3.2 3 0 4.8 3.4 4.8 8.5Zm3 3c0-5.2 2.4-8 5.3-8 1.8 0 3.2 1.4 3.2 3.2 0 3-3.4 4.8-8.5 4.8ZM16 19c5.2 0 8 2.4 8 5.3 0 1.8-1.4 3.2-3.2 3.2-3 0-4.8-3.4-4.8-8.5Zm-3-3c0 5.2-2.4 8-5.3 8-1.8 0-3.2-1.4-3.2-3.2 0-3 3.4-4.8 8.5-4.8Z" />
+        <circle cx="16" cy="16" r="2.1" />
+      </>
+    ),
+    badge: styles.lilacBadge,
   },
   {
     slug: 'lumina-retail',
-    client: 'LUMINA LUXURY',
-    title: 'Global Commerce Experience',
+    client: 'Lumina Luxury',
     category: 'E-Commerce Architecture & Local Dominance',
-    year: '2026',
-    tags: ['Headless Shopify', 'Google 3-Pack #1', 'Custom Animation', 'Micro-Interactions'],
-    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=85',
-    metrics: '99.4% Core Web Vitals',
+    image: 'lumina',
+    mark: <path d="M6 5h12v2.3h-3.5v17.2h3.8c4 0 6.1-1.9 7.3-5.6h2L26.3 27H6v-2.3h3.2V7.3H6zm17.5.5 1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z" />,
+    badge: styles.redBadge,
+  },
+  {
+    slug: 'omniflow-ai-platform',
+    client: 'OmniFlow AI',
+    category: 'AI & Applications',
+    image: 'omniflow',
+    mark: (
+      <path
+        d="M16 16c-2.4-3.5-4.6-5.8-7.4-5.8a5.8 5.8 0 0 0 0 11.6c2.8 0 5-2.3 7.4-5.8s4.6-5.8 7.4-5.8a5.8 5.8 0 0 1 0 11.6c-2.8 0-5-2.3-7.4-5.8Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.4"
+      />
+    ),
+    badge: styles.indigoBadge,
+  },
+  {
+    slug: 'pulse-ev-mobility',
+    client: 'Pulse EV',
+    category: 'App Development',
+    image: 'pulse',
+    mark: <path d="M17 5h10L19 15h5L10 28l3.3-10H8zm-12 9h4.5l-2 3H3zm-.6 7h6l-1.3 3H3z" />,
+    badge: styles.amberBadge,
   },
 ];
 
-const ProjectCard: React.FC<{ project: Project; index: number }> = ({ project, index }) => {
-  const cardRef = useRef<HTMLDivElement>(null);
+function playCoverWipe(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ['start end', 'end start'],
-  });
+  const cover = event.currentTarget;
+  const wipe = cover.querySelector<SVGSVGElement>('[data-work-wipe]');
+  if (!wipe || wipe.getAnimations().length) return;
 
-  const scale = useTransform(scrollYProgress, [0, 0.45], [0.92, 1]);
-  const opacity = useTransform(scrollYProgress, [0, 0.3], [0.6, 1]);
+  wipe.animate(
+    [
+      { transform: 'translate(51%, 67%) scale(.96, .94)', offset: 0 },
+      { transform: 'translate(0%, 0%) scale(1.04, 1.07)', offset: .49 },
+      { transform: 'translate(-13%, 2%) scale(1.03, 1.04)', offset: .61 },
+      { transform: 'translate(-100%, 54%) scale(.98, .96)', offset: 1 },
+    ],
+    { duration: 1380, easing: 'cubic-bezier(.32, .22, .62, 1)' },
+  );
+}
+
+function ProjectCard({ project }: { project: typeof projects[number] }) {
+  const titleId = `work-${project.slug}`;
+  const categoryId = `${titleId}-category`;
+  const imageUrl = (width: number) => `/assets/projects/selected-work-${project.image}-${width}.webp`;
 
   return (
-    <motion.div
-      ref={cardRef}
-      style={{ scale, opacity }}
-      className="group relative w-full rounded-[24px] sm:rounded-[36px] bg-[#FDF8F5] border border-[#DAD1CC] overflow-hidden p-6 sm:p-10 lg:p-12 mb-12 sm:mb-16 last:mb-0 shadow-sm hover:shadow-xl transition-all duration-500"
-    >
-      {/* Top Meta Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 sm:mb-10 pb-6 border-b border-[#DAD1CC]">
-        <div>
-          <span className="font-mono text-[11px] sm:text-[12px] font-bold text-[#FF5400] uppercase tracking-[0.2em] block mb-1">
-            // {project.client}
-          </span>
-          <h3 className="font-display font-black text-2xl sm:text-4xl text-[#000000] tracking-[-0.02em] leading-tight">
-            {project.title}
-          </h3>
+    <article className={project.badge} data-work-card={project.image}>
+      <Link href="/projects" className={styles.projectLink} aria-labelledby={titleId} aria-describedby={categoryId}>
+        <div className={styles.cover} data-work-cover onPointerEnter={playCoverWipe}>
+          <img
+            src={imageUrl(640)}
+            srcSet={`${imageUrl(640)} 640w, ${imageUrl(1000)} 1000w`}
+            sizes="(min-width: 1920px) 602px, (min-width: 1050px) 32vw, (min-width: 640px) 48vw, 96vw"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <svg className={styles.wipe} data-work-wipe aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+            <path d="M67 490C34 394 67 278 148 245 227 213 240 104 323 78 424 46 457 173 552 132 646 92 725 15 819 75 903 128 848 219 912 281 980 347 1008 437 951 503 893 570 942 635 944 711 948 791 914 862 835 878 755 894 715 959 630 936 561 917 523 879 438 918 344 961 259 988 187 921 116 855 159 769 99 709 23 633 92 564 67 490Z" />
+          </svg>
         </div>
-
-        <div className="flex items-center gap-4">
-          <span className="hidden sm:inline-flex bg-[#FF5400]/10 border border-[#FF5400]/30 text-[#FF5400] font-mono text-[12px] font-bold px-3.5 py-1.5 rounded-full">
-            {project.metrics}
+        <div className={styles.caption}>
+          <span className={styles.badge} aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="currentColor">{project.mark}</svg>
           </span>
-          <span className="font-mono text-[13px] font-bold text-[#888888]">
-            {project.year}
-          </span>
-        </div>
-      </div>
-
-      {/* Main Image Showcase with Smooth Hover Scale */}
-      <Link
-        href={`/projects`}
-        className="block relative w-full aspect-[16/9] sm:aspect-[21/10] rounded-[18px] sm:rounded-[26px] overflow-hidden bg-[#ECEAE5] mb-8"
-      >
-        <img
-          src={project.image}
-          alt={project.title}
-          loading="lazy"
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-        />
-        {/* Subtle orange corner accent on hover */}
-        <div className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center font-bold text-[14px] text-[#000000] group-hover:bg-[#FF5400] group-hover:text-white transition-all duration-300">
-          ↗
+          <div>
+            <h3 id={titleId} className={styles.projectTitle}>{project.client}</h3>
+            <p id={categoryId} className={styles.category}>{project.category}</p>
+          </div>
+          <span className={styles.arrow} aria-hidden="true"><ArrowUpRight /></span>
         </div>
       </Link>
-
-      {/* Tags and CTA Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex flex-wrap gap-2 sm:gap-2.5">
-          {project.tags.map((tag) => (
-            <span
-              key={tag}
-              className="bg-[#F8EEE8] border border-[#DAD1CC] text-[#333333] font-mono text-[11px] sm:text-[12px] font-medium px-3.5 py-1.5 rounded-full group-hover:border-[#FF5400]/50 transition-colors"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-
-        <div>
-          <Two26Button to="/projects" variant="black">
-            Explore Project
-          </Two26Button>
-        </div>
-      </div>
-    </motion.div>
+    </article>
   );
-};
+}
 
-export const Two26Projects: React.FC = () => {
+export function Two26Projects() {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    gsap.registerPlugin(ScrollTrigger);
+
+    const media = gsap.matchMedia();
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      section.querySelectorAll<HTMLElement>('[data-work-card]').forEach((card, index) => {
+        const cover = card.querySelector('[data-work-cover]');
+        gsap.fromTo(cover,
+          {
+            transformPerspective: 950,
+            rotationX: 16,
+            rotationY: index % 2 === 0 ? -12 : 12,
+            scale: 0.93,
+            y: 40,
+          },
+          {
+            rotationX: 0,
+            rotationY: 0,
+            scale: 1,
+            y: 0,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 100%',
+              end: 'top 68%',
+              scrub: 0.3,
+            },
+          },
+        );
+      });
+    }, section);
+    return () => media.revert();
+  }, []);
+
   return (
-    <section id="work" className="relative w-full py-20 sm:py-28 bg-[#F8EEE8] border-b border-[#DAD1CC] select-none">
-      <div className="max-w-[1360px] mx-auto px-6 sm:px-10">
-        {/* Section Header with Dual Magnetic Offset */}
-        <div className="text-center mb-16 sm:mb-20">
-          <div className="font-mono text-[11px] sm:text-[13px] font-bold text-[#FF5400] uppercase tracking-[0.24em] mb-4">
-            // SELECTED PROJECTS
-          </div>
-          <MagneticHeading as="h2">
-            <span className="block text-[44px] sm:text-[68px] md:text-[88px] lg:text-[104px] tracking-[-0.03em] leading-[0.85]">
-              OUR WORK.
-            </span>
-            <span className="block text-[44px] sm:text-[68px] md:text-[88px] lg:text-[104px] tracking-[-0.03em] leading-[0.85]">
-              YOUR NEXT BENCHMARK.
-            </span>
-          </MagneticHeading>
-          <p className="font-sans text-[16px] sm:text-[18px] text-[#333333] mt-6 max-w-xl mx-auto leading-[1.5]">
-            Each project is engineered with high visual craft, measurable commercial intent, and zero compromises.
-          </p>
-        </div>
+    <section ref={sectionRef} id="work" className={styles.section} aria-labelledby="work-title">
+      <div className={styles.inner}>
+        <header className={styles.header}>
+          <p className={styles.eyebrow}>Portfolio</p>
+          <h2 id="work-title" className={styles.title}>Selected work<span>.</span></h2>
+        </header>
 
-        {/* Vertical Project Cards Stack */}
-        <div className="w-full">
-          {PROJECTS.map((project, idx) => (
-            <ProjectCard key={project.slug} project={project} index={idx} />
+        <div className={styles.grid}>
+          {projects.map(project => (
+            <ProjectCard key={project.slug} project={project} />
           ))}
         </div>
-
-        {/* Bottom CTA */}
-        <div className="text-center mt-16 sm:mt-20">
-          <Two26Button to="/projects" variant="cream">
-            View All Work Archive
+        <div className={styles.archive}>
+          <Two26Button to="/projects" variant="orange" className="!font-display !normal-case !tracking-tight !text-black">
+            View all work
           </Two26Button>
         </div>
       </div>
     </section>
   );
-};
-
-export default Two26Projects;
+}
