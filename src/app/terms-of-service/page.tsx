@@ -42,7 +42,7 @@ export default function TermsOfServicePage() {
             </p>
           </section>
 
-          <section>
+          <section id="service-commitments" className="scroll-mt-24">
             <h2 className="text-xl font-display font-bold text-white mb-3">3. Service Level Commitments</h2>
             <p>
               All websites and applications engineered by Alphalinkx undergo extensive cross-browser testing and performance benchmarking before deployment. Post-launch support SLAs are detailed within individual client master agreements.

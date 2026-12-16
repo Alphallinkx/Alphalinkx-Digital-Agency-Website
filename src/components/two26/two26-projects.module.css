@@ -1,9 +1,9 @@
 .section {
-  padding-block: clamp(64px, 8vw, 120px);
+  padding-block: var(--home-section-padding-block);
 }
 
 .inner {
-  width: min(calc(100% - clamp(20px, 1.4vw, 36px)), 1888px);
+  width: min(calc(100% - 2 * var(--home-section-gutter, clamp(10px, .7vw, 18px))), 1888px);
   margin-inline: auto;
 }
 
@@ -107,14 +107,13 @@
 .projectTitle {
   font-size: clamp(1rem, 1.57vw, 1.8rem);
   font-weight: 800;
-  letter-spacing: -.025em;
   line-height: 1.1;
   text-transform: uppercase;
 }
 
 .category {
   margin-top: 4px;
-  color: #b63b00;
+  color: var(--brand-orange);
   font-size: clamp(.75rem, .9vw, 1.0625rem);
   font-weight: 700;
   line-height: 1.25;
@@ -123,7 +122,7 @@
 
 .arrow {
   width: clamp(37px, 2.4vw, 46px);
-  background: #ff5400;
+  background: var(--brand-orange);
   color: #fff;
 }
 
@@ -131,11 +130,6 @@
 
 .projectLink:is(:hover, :focus-visible) .arrow {
   background: #cf4100;
-}
-
-.archive {
-  margin-top: clamp(32px, 4vw, 64px);
-  text-align: center;
 }
 
 @media (prefers-reduced-motion: no-preference) {

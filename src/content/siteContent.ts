@@ -178,7 +178,7 @@ export const FORM_OPTIONS = {
     'Social Media Systems',
     'Full-Stack Growth Retainer',
     'Other / Custom Scope',
-  ],
+  ] as const,
   budgets: [
     '$1k – $3k (Starter Sprint)',
     '$3k – $7k (Core Growth)',

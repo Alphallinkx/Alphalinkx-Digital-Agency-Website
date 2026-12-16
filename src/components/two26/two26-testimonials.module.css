@@ -1,5 +1,4 @@
 .section {
-  --paper: #f6ece6;
   --front-card: #fdf8f4;
   --middle-card: #efe0d7;
   --rear-card: #f3e7df;
@@ -13,8 +12,6 @@
   padding: 10px;
   color: #17100d;
 }
-
-:global(.home-page) .section { background-color: var(--paper); }
 
 .inner {
   --marquee-width: clamp(78px, 9.5vw, 158px);
@@ -91,7 +88,6 @@
   margin-block: clamp(14px, 1.3vw, 22px) clamp(18px, 1.6vw, 30px);
   font-size: clamp(2.2rem, 3.8vw, 4.5rem);
   font-weight: 800;
-  letter-spacing: -.04em;
   line-height: 1.02;
   color: #fff;
 }
@@ -117,7 +113,6 @@
 
 .reviewLink {
   font-family: var(--font-sans), sans-serif;
-  letter-spacing: -.01em;
   text-transform: none;
 }
 
@@ -198,9 +193,22 @@
 
 .quote {
   margin: 0 0 clamp(14px, 3cqw, 18px);
-  font: 600 clamp(1.16rem, 5.45cqw, 2.625rem)/1.12 var(--font-display), sans-serif;
-  letter-spacing: -.035em;
+  font-family: var(--font-display), sans-serif;
   text-wrap: pretty;
+}
+
+.quoteLead {
+  font-size: clamp(1.16rem, 5.45cqw, 2.625rem);
+  font-weight: 600;
+  line-height: 1.12;
+}
+
+.quoteDetail {
+  margin-top: clamp(8px, 2cqw, 14px);
+  color: var(--muted);
+  font-size: clamp(.875rem, 2.5cqw, 1.125rem);
+  font-weight: 400;
+  line-height: 1.45;
 }
 
 .author {

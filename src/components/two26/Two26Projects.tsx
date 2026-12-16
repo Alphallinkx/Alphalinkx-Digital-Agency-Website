@@ -5,7 +5,6 @@ import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight } from 'lucide-react';
-import { Two26Button } from '../common/Two26Button';
 import styles from './two26-projects.module.css';
 
 const projects = [
@@ -176,11 +175,6 @@ export function Two26Projects() {
           {projects.map(project => (
             <ProjectCard key={project.slug} project={project} />
           ))}
-        </div>
-        <div className={styles.archive}>
-          <Two26Button to="/projects" variant="orange" className="!font-display !normal-case !tracking-tight !text-black">
-            View all work
-          </Two26Button>
         </div>
       </div>
     </section>

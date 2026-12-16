@@ -1,135 +1,134 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import React, { useEffect } from 'react';
 import Lenis from 'lenis';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { GrainOverlay } from '../common/GrainOverlay';
 import { ScrollProgressBar } from '../common/ScrollProgressBar';
 
-function SmoothScrollManager() {
-  const pathname = usePathname();
-
+function ScrollController() {
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const hasFinePointer = window.matchMedia('(any-pointer: fine)').matches;
-    if (prefersReducedMotion || !hasFinePointer) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = window.matchMedia('(any-pointer: fine)');
+    let lenis: Lenis | null = null;
+    let frame: number | null = null;
 
-    const lenis = new Lenis({
-      duration: 1.55,
-      easing: (progress) => 1 - (1 - progress) ** 3,
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 0.75,
-      syncTouch: false,
-    });
+    const cancelFrame = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+    };
 
-    (window as any).lenis = lenis;
+    const tick = (time: number) => {
+      frame = null;
+      if (!lenis || document.hidden) return;
 
-    let rafId: number | null = null;
-    function raf(time: number) {
-      if (document.hidden) {
-        rafId = null;
+      lenis.raf(time);
+      if (lenis.isScrolling === 'smooth') frame = requestAnimationFrame(tick);
+    };
+
+    const startFrames = () => {
+      if (!lenis || frame !== null || document.hidden) return;
+      lenis.time = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const stopMomentum = () => {
+      if (lenis?.isScrolling !== 'smooth') return;
+      lenis.scrollTo(lenis.actualScroll, { immediate: true });
+    };
+
+    const syncMotion = () => {
+      if (reducedMotion.matches || !finePointer.matches) {
+        cancelFrame();
+        lenis?.destroy();
+        lenis = null;
         return;
       }
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
+      if (lenis) return;
+
+      lenis = new Lenis({
+        duration: 1.55,
+        easing: progress => 1 - (1 - progress) ** 3,
+        smoothWheel: true,
+        wheelMultiplier: 0.75,
+        syncTouch: false,
+        stopInertiaOnNavigate: true,
+        virtualScroll: ({ deltaY, event }) => {
+          if (!(event instanceof WheelEvent)) return true;
+          if (event.ctrlKey || event.shiftKey || event.defaultPrevented || !event.cancelable || deltaY === 0) return false;
+          if (event.target instanceof Element && event.target.closest('textarea, select, [data-lenis-prevent], .site-header-menu')) return false;
+
+          // Clear queued travel in the old direction before applying a reversal.
+          if (lenis && (lenis.targetScroll - lenis.actualScroll) * deltaY < 0) {
+            stopMomentum();
+          }
+          startFrames();
+          return true;
+        },
+      });
+    };
 
     const handleVisibilityChange = () => {
-      if (!document.hidden && rafId === null) {
-        rafId = requestAnimationFrame(raf);
-      }
+      if (document.hidden) cancelFrame();
+      else if (lenis?.isScrolling === 'smooth') startFrames();
     };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // Global anchor click interceptor for smooth scrolling to sections
-    const handleAnchorClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const target = (e.target as HTMLElement).closest('a');
-      if (!target) return;
+    const handleAnchorClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
-      const href = target.getAttribute('href');
-      if (!href) return;
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!(link instanceof HTMLAnchorElement) || !link.hash || link.hasAttribute('download')) return;
+      if (link.target && link.target !== '_self') return;
+      if (link.origin !== location.origin || link.pathname !== location.pathname || link.search !== location.search) return;
 
-      const isHash = href.startsWith('#') && href.length > 1;
-      const isHomeHash = href.startsWith('/#') && (window.location.pathname === '/' || window.location.pathname === '');
+      let id: string;
+      try {
+        id = decodeURIComponent(link.hash.slice(1));
+      } catch {
+        return;
+      }
+      const section = document.getElementById(id);
+      if (!section) return;
 
-      if (isHash || isHomeHash) {
-        const hash = isHash ? href : href.slice(1);
-        try {
-          const element = document.querySelector(hash) as HTMLElement | null;
-          if (element) {
-            e.preventDefault();
-            lenis.scrollTo(element, {
-              offset: -75,
-            });
-            history.pushState(null, '', hash);
-          }
-        } catch {
-          // Ignore invalid selector strings
-        }
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      if (lenis) {
+        lenis.scrollTo(section);
+        if (lenis.isScrolling === 'smooth') startFrames();
+      } else {
+        section.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
       }
     };
 
+    syncMotion();
+    finePointer.addEventListener('change', syncMotion);
+    reducedMotion.addEventListener('change', syncMotion);
     document.addEventListener('click', handleAnchorClick, { capture: true });
-
+    document.addEventListener('pointerdown', stopMomentum, { passive: true });
+    document.addEventListener('keydown', stopMomentum);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
+      finePointer.removeEventListener('change', syncMotion);
+      reducedMotion.removeEventListener('change', syncMotion);
       document.removeEventListener('click', handleAnchorClick, { capture: true });
+      document.removeEventListener('pointerdown', stopMomentum);
+      document.removeEventListener('keydown', stopMomentum);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      lenis.destroy();
-      delete (window as any).lenis;
+      cancelFrame();
+      lenis?.destroy();
     };
   }, []);
-
-  // Sync scroll on route change
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash) {
-      try {
-        const element = document.querySelector(window.location.hash) as HTMLElement | null;
-        if (element) {
-          const timer = setTimeout(() => {
-            (window as any).lenis?.scrollTo(element, {
-              offset: -75,
-            });
-          }, 120);
-          return () => clearTimeout(timer);
-        }
-      } catch {
-        // Ignore invalid hash
-      }
-    }
-    (window as any).lenis?.scrollTo(0, { immediate: true });
-  }, [pathname]);
 
   return null;
 }
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   return (
     <>
-      {mounted && (
-        <>
-          {/* Smooth momentum scrolling manager */}
-          <SmoothScrollManager />
-
-          {/* 01. Subtle Film-Grain Noise Overlay */}
-          <GrainOverlay />
-
-          {/* 02. Thin Orange Top Scroll Progress Line */}
-          <ScrollProgressBar />
-        </>
-      )}
+      <ScrollController />
+      <GrainOverlay />
+      <ScrollProgressBar />
 
       <div className="flex flex-col min-h-screen bg-[#F8EEE8] text-[#000000] antialiased selection:bg-[#FF5400] selection:text-white">
         <Navbar />

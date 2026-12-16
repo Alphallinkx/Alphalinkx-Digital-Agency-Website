@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { BrandButton } from '../common/BrandButton';
-import { getNoiseDataUrl } from '../../lib/noiseTexture';
+import { GRAIN_TEXTURE } from '../../lib/noiseTexture';
 
 interface Review {
   category: string;
@@ -73,7 +73,6 @@ export const TestimonialsCarousel: React.FC = () => {
   const elapsedRef = useRef(0);
   const indexRef = useRef(0);
   indexRef.current = index;
-  const noiseUrl = useMemo(() => getNoiseDataUrl(160), []);
 
   // Track reduced motion preference
   useEffect(() => {
@@ -215,14 +214,7 @@ export const TestimonialsCarousel: React.FC = () => {
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none opacity-[0.03]"
-        style={
-          noiseUrl
-            ? {
-              backgroundImage: `url("${noiseUrl}")`,
-              backgroundRepeat: 'repeat',
-            }
-            : undefined
-        }
+        style={{ backgroundImage: `url("${GRAIN_TEXTURE}")`, backgroundRepeat: 'repeat' }}
       />
 
       {/* =========================================================================
@@ -445,14 +437,7 @@ export const TestimonialsCarousel: React.FC = () => {
                       <div
                         aria-hidden="true"
                         className="absolute inset-0 pointer-events-none opacity-[0.03]"
-                        style={
-                          noiseUrl
-                            ? {
-                              backgroundImage: `url("${noiseUrl}")`,
-                              backgroundRepeat: 'repeat',
-                            }
-                            : undefined
-                        }
+                        style={{ backgroundImage: `url("${GRAIN_TEXTURE}")`, backgroundRepeat: 'repeat' }}
                       />
 
                       {/* Small Orange Curved Accent in Bottom-Right Corner (Fades out when not front) */}

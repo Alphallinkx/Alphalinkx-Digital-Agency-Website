@@ -103,9 +103,9 @@ export const Two26AboutPinned: React.FC = () => {
     <section
       ref={sectionRef}
       id="about"
-      className="two26-about relative w-full overflow-hidden pt-10 pb-24 sm:pt-12 xl:pt-16 2xl:pt-20 2xl:pb-28 select-none"
+      className="two26-about relative w-full overflow-hidden py-[var(--home-section-padding-block)] select-none"
     >
-      <div className="relative z-10 w-full max-w-[1480px] mx-auto px-6 sm:px-12 flex flex-col items-center text-center">
+      <div className="relative z-10 w-full max-w-[1480px] mx-auto px-[var(--home-section-gutter,48px)] flex flex-col items-center text-center">
         {/* Eyebrow Label */}
         <h2 className="font-mono text-[11px] sm:text-[13px] font-bold text-[#FF5400] uppercase tracking-[0.24em] mb-6 sm:mb-10">
           A bit about us
@@ -113,7 +113,7 @@ export const Two26AboutPinned: React.FC = () => {
 
         {/* Pinned Kinetic Statement */}
         <div className="relative w-full">
-          <div className="-mx-3 mb-3 flex items-center justify-between gap-2 sm:mx-0 lg:mb-0">
+          <div className="mb-3 flex items-center justify-between gap-2 lg:mb-0">
             <div
               data-reveal-label="creativity"
               className={`${LABEL_STYLE} bg-[#FF5400] text-white lg:-top-14 lg:left-0`}
@@ -131,7 +131,7 @@ export const Two26AboutPinned: React.FC = () => {
           <p
             ref={paraRef}
             aria-hidden="true"
-            className="font-display font-bold text-[clamp(25px,7.7vw,30px)] sm:text-[clamp(30px,6.6svh,42px)] md:text-[clamp(32px,7svh,49px)] lg:text-[clamp(46px,8.8svh,64px)] xl:text-[clamp(54px,8.8svh,88px)] leading-[1.08] tracking-[-0.03em] text-black"
+            className="font-display font-bold text-[clamp(25px,7.7vw,30px)] sm:text-[clamp(30px,6.6svh,42px)] md:text-[clamp(32px,7svh,49px)] lg:text-[clamp(46px,8.8svh,64px)] xl:text-[80px] leading-[1.08] tracking-[-0.03em] text-black"
           >
             {ABOUT_WORDS.map((word, idx) => (
               <React.Fragment key={idx}>

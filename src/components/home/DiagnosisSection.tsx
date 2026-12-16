@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
 import { DIAGNOSIS_CARDS, type DiagnosisCardItem } from '../../content/siteContent';
 import { BrandButton } from '../common/BrandButton';
-import { getNoiseDataUrl } from '../../lib/noiseTexture';
 
 /**
  * High-Impact Animated Vector Illustrations specifically tailored for each Diagnosis card.

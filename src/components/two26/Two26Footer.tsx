@@ -1,183 +1,195 @@
 'use client';
 
-import React, { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import Link from 'next/link';
-import { motion, useScroll, useTransform } from 'motion/react';
-import { Two26Button } from '../common/Two26Button';
-import { Logo } from '../common/Logo';
-import { ArrowUp } from 'lucide-react';
+import { easeInOut, scroll } from 'motion';
+import { useInView } from 'motion/react';
+import { ArrowRight, ArrowUp, Instagram, Linkedin, Mail, MessageCircle, Youtube } from 'lucide-react';
 import { BRAND } from '../../content/siteContent';
+import styles from './two26-footer.module.css';
 
-export const Two26Footer: React.FC = () => {
+const FooterWave = dynamic(() => import('../home/WhyChooseWaveBackground'), { ssr: false });
+
+const linkGroups = [
+  {
+    heading: 'Quick Links',
+    links: [
+      { label: 'Home', href: '/' },
+      { label: 'About Us', href: '/#about' },
+      { label: 'Services', href: '/#services' },
+      { label: 'Case Studies', href: '/#work' },
+      { label: '4-Node Process', href: '/about#process' },
+      { label: 'FAQs', href: '/#faq' },
+      { label: 'Contact Us', href: '/contact' },
+    ],
+  },
+  {
+    heading: 'Services',
+    links: [
+      { label: 'Search & AI Visibility', href: '/services/seo' },
+      { label: 'Website Development', href: '/services/website-development' },
+      { label: 'GMB & Local Dominance', href: '/services/local-dominance-gmb' },
+      { label: 'Paid Media & High-ROAS', href: '/services/digital-marketing' },
+      { label: 'Full-Stack Retainer', href: '/#free-audit' },
+    ],
+    more: { label: 'View All Services', href: '/services' },
+  },
+  {
+    heading: 'Legal',
+    links: [
+      { label: 'Privacy Policy', href: '/privacy-policy' },
+      { label: 'Terms of Service', href: '/terms-of-service' },
+      { label: 'Cookie Policy', href: '/privacy-policy#cookies' },
+      { label: 'Service Commitments', href: '/terms-of-service#service-commitments' },
+      { label: 'Data Requests', href: '/privacy-policy#data-requests' },
+    ],
+  },
+];
+
+export function Two26Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
+  const prepareWave = useInView(footerRef, { once: true, margin: '0px 0px 1200px 0px' });
 
-  const { scrollYProgress } = useScroll({
-    target: footerRef,
-    offset: ['start end', 'end end'],
-  });
+  useEffect(() => {
+    if (CSS.supports('animation-timeline', '--footer-entrance') &&
+        CSS.supports('animation-range', 'entry-crossing 40% entry-crossing 100%')) return;
+    const footer = footerRef.current;
+    const wordmark = wordmarkRef.current;
+    if (!footer || !wordmark) return;
 
-  const wordmarkScaleY = useTransform(scrollYProgress, [0.4, 1], [0.85, 1]);
-  const wordmarkY = useTransform(scrollYProgress, [0.4, 1], [40, 0]);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let unsubscribe: (() => void) | undefined;
+    const syncMotion = () => {
+      unsubscribe?.();
+      if (reducedMotion.matches) {
+        wordmark.style.removeProperty('transform');
+        return;
+      }
+
+      unsubscribe = scroll(progress => {
+        const eased = easeInOut(Math.min(1, Math.max(0, (progress - 0.4) / 0.6)));
+        wordmark.style.transform = `translateY(${40 * (1 - eased)}px) scaleY(${0.85 + 0.15 * eased})`;
+      }, { target: footer, offset: ['start end', 'end end'] });
+    };
+    syncMotion();
+    reducedMotion.addEventListener('change', syncMotion);
+    return () => {
+      reducedMotion.removeEventListener('change', syncMotion);
+      unsubscribe?.();
+    };
+  }, []);
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    window.scrollTo({ top: 0, behavior });
   };
 
   return (
-    <footer
-      ref={footerRef}
-      role="contentinfo"
-      className="relative w-full bg-[#FF5400] text-white overflow-hidden select-none"
-    >
-      {/* Main Top Block */}
-      <div className="max-w-[1360px] mx-auto px-6 sm:px-10 pt-20 sm:pt-28 pb-12 sm:pb-16 border-b border-white/20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-          {/* Top Left: CTA Callout */}
-          <div className="lg:col-span-6 flex flex-col items-start">
-            <span className="font-mono text-[12px] font-bold text-[#000000] uppercase tracking-[0.24em] mb-4">
-              // READY TO SCALE?
-            </span>
-            <h2 className="font-display font-black text-4xl sm:text-6xl lg:text-7xl leading-[0.9] tracking-[-0.03em] uppercase text-white mb-8">
-              Let’s create something unfair.
-            </h2>
-            <Two26Button to="/contact" variant="black" className="!bg-[#000000] hover:!bg-[#151515]">
-              Let’s Talk Today
-            </Two26Button>
+    <footer ref={footerRef} className={styles.footer}>
+      <div className={styles.surface}>
+        {prepareWave && (
+          <div className={styles.wave}>
+            <FooterWave palette="orange" opacity={0.9} />
+          </div>
+        )}
+        <div className={styles.columns}>
+          <div className={styles.brand}>
+            <Link href="/" className={styles.logo} aria-label="Alphalinkx home">
+              <Image src="/assets/alphalinkx-white-logo.png" alt="" width={1024} height={313} sizes="(min-width: 640px) 210px, 180px" />
+            </Link>
+            <p>
+              We build high-performance websites, improve visibility in AI search, and run paid campaigns
+              that help businesses attract more customers.
+            </p>
+            <ul className={styles.socials} aria-label="Alphalinkx social profiles">
+              <li>
+                <a href="https://linkedin.com/company/alphalinkx" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
+                  <Linkedin aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a href="https://x.com/alphalinkx" aria-label="X" target="_blank" rel="noopener noreferrer">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                  </svg>
+                </a>
+              </li>
+              <li>
+                <a href="https://instagram.com/alphalinkx" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
+                  <Instagram aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a href="https://youtube.com/@alphalinkx" aria-label="YouTube" target="_blank" rel="noopener noreferrer">
+                  <Youtube aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
           </div>
 
-          {/* Top Right: Links Columns */}
-          <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-8">
-            {/* Quick Links */}
-            <div>
-              <span className="font-mono text-[11px] font-bold text-white/80 uppercase tracking-[0.18em] block mb-4">
-                Explore
-              </span>
-              <ul className="space-y-2.5 font-display text-[15px] sm:text-[16px] font-semibold">
-                <li>
-                  <Link href="/#about" className="hover:text-[#000000] transition-colors">
-                    About Studio
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#work" className="hover:text-[#000000] transition-colors">
-                    Selected Work
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#services" className="hover:text-[#000000] transition-colors">
-                    Services
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#faq" className="hover:text-[#000000] transition-colors">
-                    FAQ
-                  </Link>
-                </li>
+          {linkGroups.map(({ heading, links, more }) => (
+            <div key={heading} className={styles.column}>
+              <h2>{heading}</h2>
+              <ul className={styles.links}>
+                {links.map(({ label, href }) => (
+                  <li key={label}><Link href={href}>{label}</Link></li>
+                ))}
+                {more && (
+                  <li><Link href={more.href} className={styles.more}>{more.label} <ArrowRight aria-hidden="true" /></Link></li>
+                )}
               </ul>
             </div>
+          ))}
 
-            {/* Services */}
-            <div>
-              <span className="font-mono text-[11px] font-bold text-white/80 uppercase tracking-[0.18em] block mb-4">
-                Capabilities
-              </span>
-              <ul className="space-y-2.5 font-display text-[15px] sm:text-[16px] font-semibold">
-                <li>
-                  <Link href="/services/hyper-performance-web" className="hover:text-[#000000] transition-colors">
-                    Web Development
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/services/search-ai-visibility" className="hover:text-[#000000] transition-colors">
-                    AEO & AI Search
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/services/local-dominance-gmb" className="hover:text-[#000000] transition-colors">
-                    Local 3-Pack
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/services/paid-media-roas" className="hover:text-[#000000] transition-colors">
-                    Paid Acquisition
-                  </Link>
-                </li>
-              </ul>
-            </div>
+          <div className={`${styles.column} ${styles.contact}`}>
+            <h2>Contact Us</h2>
+            <ul>
+              <li>
+                <Link href="/contact" className={styles.contactLink}>
+                  <span className={styles.contactIcon}><MessageCircle aria-hidden="true" /></span>
+                  <span>
+                    <span className={styles.contactLabel}>Project inquiries</span>
+                    <strong>Start an inquiry</strong>
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <a href={`mailto:${BRAND.email}`} className={styles.contactLink}>
+                  <span className={styles.contactIcon}><Mail aria-hidden="true" /></span>
+                  <span>
+                    <span className={styles.contactLabel}>Email</span>
+                    <strong>{BRAND.email}</strong>
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
 
-            {/* Socials */}
-            <div>
-              <span className="font-mono text-[11px] font-bold text-white/80 uppercase tracking-[0.18em] block mb-4">
-                Connect
-              </span>
-              <ul className="space-y-2.5 font-display text-[15px] sm:text-[16px] font-semibold">
-                <li>
-                  <a href="https://linkedin.com/company/alphalinkx" target="_blank" rel="noopener noreferrer" className="hover:text-[#000000] transition-colors">
-                    LinkedIn ↗
-                  </a>
-                </li>
-                <li>
-                  <a href="https://x.com/alphalinkx" target="_blank" rel="noopener noreferrer" className="hover:text-[#000000] transition-colors">
-                    X (Twitter) ↗
-                  </a>
-                </li>
-                <li>
-                  <a href="https://instagram.com/alphalinkx" target="_blank" rel="noopener noreferrer" className="hover:text-[#000000] transition-colors">
-                    Instagram ↗
-                  </a>
-                </li>
-                <li>
-                  <a href={`mailto:${BRAND.email}`} className="hover:text-[#000000] transition-colors">
-                    Direct Email ↗
-                  </a>
-                </li>
-              </ul>
-            </div>
+        <div className={styles.wordmark} aria-hidden="true">
+          <div ref={wordmarkRef} className={styles.wordmarkMotion}>
+            <span className={styles.wordmarkText}>{BRAND.name}</span>
           </div>
         </div>
       </div>
 
-      {/* Giant Architectural Wordmark: ALPHALINKX */}
-      <div className="relative w-full overflow-hidden select-none py-6 sm:py-10 flex items-center justify-center cursor-default">
-        <motion.div
-          ref={wordmarkRef}
-          style={{ scaleY: wordmarkScaleY, y: wordmarkY }}
-          className="w-full flex items-center justify-center will-change-transform origin-bottom"
-        >
-          <h2 className="w-full text-center font-display font-black text-[13.5vw] sm:text-[14.5vw] md:text-[15.2vw] lg:text-[15.8vw] leading-[0.76] tracking-[-0.04em] uppercase select-none text-white whitespace-nowrap">
-            ALP<span className="text-[#000000]">H</span>ALINKX
-          </h2>
-        </motion.div>
-      </div>
-
-      {/* Slim Black Bottom Strip */}
-      <div className="relative z-20 bg-[#000000] text-[#A1A1AA] py-4 sm:py-5 border-t border-black/30">
-        <div className="max-w-[1360px] mx-auto px-6 sm:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] sm:text-[12px] font-medium uppercase tracking-[0.16em]">
-          <div className="flex flex-wrap items-center justify-center gap-3 text-center sm:justify-start sm:text-left">
-            <Logo size="sm" className="bg-[#FDF8F5] px-2 py-1.5" />
-            <p>© 2026 AlphaLinkx Studio. Crafted for unfair advantage.</p>
-          </div>
-          <div className="flex items-center gap-6">
-            <Link href="/privacy-policy" className="hover:text-white transition-colors">
-              Privacy
-            </Link>
-            <Link href="/terms-of-service" className="hover:text-white transition-colors">
-              Terms
-            </Link>
-            <button
-              type="button"
-              onClick={scrollToTop}
-              className="flex items-center gap-1.5 text-white hover:text-[#FF5400] transition-colors font-bold cursor-pointer"
-            >
-              <span>Back to Top</span>
-              <ArrowUp className="w-3.5 h-3.5 stroke-[2.5]" />
+      <div className={styles.bottom}>
+        <div className={styles.bottomInner}>
+          <p className={styles.copyright}>2026 <strong>Alphalinkx</strong> © All Rights Reserved</p>
+          <div className={styles.bottomLinks}>
+            <Link href="/privacy-policy">Privacy</Link>
+            <Link href="/terms-of-service">Terms</Link>
+            <button type="button" onClick={scrollToTop}>
+              Back to Top <ArrowUp aria-hidden="true" />
             </button>
           </div>
         </div>
       </div>
     </footer>
   );
-};
+}
 
 export default Two26Footer;

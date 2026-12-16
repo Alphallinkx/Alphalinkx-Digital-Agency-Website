@@ -16,6 +16,11 @@ export const Logo: React.FC<LogoProps> = ({ className = '', size = 'md' }) => {
     md: 'h-9 min-[360px]:h-10 sm:h-11 lg:h-12',
     lg: 'h-12',
   }[size];
+  const sizes = {
+    sm: '92px',
+    md: '(min-width: 1024px) 157px, (min-width: 640px) 144px, (min-width: 360px) 131px, 118px',
+    lg: '157px',
+  }[size];
 
   return (
     <Link
@@ -24,7 +29,10 @@ export const Logo: React.FC<LogoProps> = ({ className = '', size = 'md' }) => {
       aria-label="Alphalinkx Home"
     >
       <img
-        src={BRAND.logo.url}
+        src="/assets/alphalinkx-logo-192.webp"
+        srcSet="/assets/alphalinkx-logo-192.webp 192w, /assets/alphalinkx-logo-384.webp 384w, /assets/alphalinkx-logo-576.webp 576w"
+        sizes={sizes}
+        loading={size === 'sm' ? 'lazy' : undefined}
         width={BRAND.logo.width}
         height={BRAND.logo.height}
         alt=""

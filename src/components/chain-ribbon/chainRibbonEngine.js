@@ -2,7 +2,7 @@
    Entrance: when 30% is on screen the band sweeps in from the right edge and the chain follows it in.
    initChainRibbon(rootEl, { items, speed }) → cleanup()
    After the entrance, the SVG band stays static while cached sprites follow the path. */
-import { getNoiseDataUrl } from '../../lib/noiseTexture';
+import { GRAIN_TEXTURE } from '../../lib/noiseTexture';
 
 const defaultItems = [
   ['Technical SEO', 'seo'], ['Answer engines · AEO', 'aeo'], ['AI search · GEO', 'geo'],
@@ -43,7 +43,7 @@ function initChainRibbon(root, opts = {}) {
     <svg class="cr-back" aria-hidden="true" focusable="false">
       <defs>
         <pattern id="${uid}-grain" patternUnits="userSpaceOnUse" width="160" height="160">
-          <image href="${getNoiseDataUrl()}" width="160" height="160"/>
+          <image href="${GRAIN_TEXTURE}" width="160" height="160"/>
         </pattern>
       </defs>
       <g class="cr-band">

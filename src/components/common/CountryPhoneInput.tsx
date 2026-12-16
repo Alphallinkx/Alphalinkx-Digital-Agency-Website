@@ -5,17 +5,20 @@ import { ChevronDown, Search } from 'lucide-react';
 import { COUNTRIES, CountryPhoneConfig, formatWithMask } from '../../lib/countryPhoneData';
 
 interface CountryPhoneInputProps {
-  value: string;
+  id?: string;
+  country: CountryPhoneConfig;
+  digits: string;
   onChange: (fullPhoneNumber: string, country: CountryPhoneConfig, rawDigits: string) => void;
   required?: boolean;
 }
 
 export const CountryPhoneInput: React.FC<CountryPhoneInputProps> = ({
+  id,
+  country: selectedCountry,
+  digits: rawDigits,
   onChange,
   required = false,
 }) => {
-  const [selectedCountry, setSelectedCountry] = useState<CountryPhoneConfig>(COUNTRIES[0]); // Default to US
-  const [rawDigits, setRawDigits] = useState<string>('');
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -69,11 +72,12 @@ export const CountryPhoneInput: React.FC<CountryPhoneInputProps> = ({
     document.addEventListener('keydown', handleKeyDown);
 
     // Auto-focus search input
-    setTimeout(() => {
+    const focusTimer = setTimeout(() => {
       searchInputRef.current?.focus();
     }, 50);
 
     return () => {
+      clearTimeout(focusTimer);
       document.removeEventListener('pointerdown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -84,7 +88,6 @@ export const CountryPhoneInput: React.FC<CountryPhoneInputProps> = ({
     const inputVal = e.target.value;
     // Extract only digits
     const digits = inputVal.replace(/\D/g, '').slice(0, selectedCountry.digits);
-    setRawDigits(digits);
 
     const formatted = formatWithMask(digits, selectedCountry.format);
     const fullNumber = digits ? `${selectedCountry.dialCode} ${formatted}` : '';
@@ -93,13 +96,11 @@ export const CountryPhoneInput: React.FC<CountryPhoneInputProps> = ({
 
   // Handle country selection
   const handleSelectCountry = (country: CountryPhoneConfig) => {
-    setSelectedCountry(country);
     setIsOpen(false);
     setSearchQuery('');
 
     // Re-format current raw digits for new country's mask and digit limit
     const trimmedDigits = rawDigits.slice(0, country.digits);
-    setRawDigits(trimmedDigits);
     const formatted = formatWithMask(trimmedDigits, country.format);
     const fullNumber = trimmedDigits ? `${country.dialCode} ${formatted}` : '';
     onChange(fullNumber, country, trimmedDigits);
@@ -121,24 +122,27 @@ export const CountryPhoneInput: React.FC<CountryPhoneInputProps> = ({
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <div className="flex items-center w-full rounded-xl bg-white/5 border border-white/10 text-white font-sans text-[15px] transition-colors focus-within:border-[#FF5A1F] focus-within:ring-1 focus-within:ring-[#FF5A1F]/30">
+      <div className={`flex items-center w-full rounded-xl bg-[#F8EEE8] border text-[#17100d] font-sans text-[15px] transition-colors focus-within:border-[#ff5900] focus-within:ring-1 focus-within:ring-[#ff5900] ${
+        isOpen ? 'border-[#ff5900] ring-1 ring-[#ff5900]' : 'border-[#DAD1CC]'
+      }`}>
         {/* Country Selector Button */}
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
+          aria-label={`Country calling code, ${selectedCountry.name} ${selectedCountry.dialCode}`}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
-          className="flex items-center gap-1.5 px-3 py-3 rounded-l-xl bg-white/[0.03] hover:bg-white/[0.08] transition-colors border-r border-white/10 shrink-0 text-white select-none focus:outline-none"
+          className="flex items-center gap-1.5 px-3 py-3 rounded-l-xl hover:bg-white/60 transition-colors border-r border-[#DAD1CC] shrink-0 select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff5900]"
         >
           <span className="text-lg leading-none" role="img" aria-label={selectedCountry.name}>
             {selectedCountry.flag}
           </span>
-          <span className="font-mono text-[13px] font-semibold text-white/90">
+          <span className="font-mono text-[13px] font-semibold">
             {selectedCountry.dialCode}
           </span>
           <ChevronDown
-            className={`w-3.5 h-3.5 text-white/50 transition-transform duration-200 ${
-              isOpen ? 'rotate-180 text-[#FF5A1F]' : ''
+            className={`w-3.5 h-3.5 text-[#746965] transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-[#ff5900]' : ''
             }`}
           />
         </button>
@@ -146,16 +150,18 @@ export const CountryPhoneInput: React.FC<CountryPhoneInputProps> = ({
         {/* Formatted Phone Input with exact digit limit */}
         <input
           ref={phoneInputRef}
+          id={id}
           type="tel"
+          autoComplete="tel-national"
           required={required}
           value={formattedDisplay}
           onChange={handleInputChange}
           placeholder={selectedCountry.placeholder}
-          className="flex-1 min-w-0 px-3.5 py-3 bg-transparent text-white font-sans text-[15px] focus:outline-none placeholder:text-white/30"
+          className="flex-1 min-w-0 px-3.5 py-3 bg-transparent font-sans text-[15px] focus:outline-none placeholder:text-[#746965]"
         />
 
         {/* Digit count badge */}
-        <div className="pr-3 pl-1 font-mono text-[11px] text-white/40 shrink-0 select-none">
+        <div className="pr-3 pl-1 font-mono text-[11px] text-[#746965] shrink-0 select-none">
           {rawDigits.length}/{selectedCountry.digits}
         </div>
       </div>
@@ -175,6 +181,7 @@ export const CountryPhoneInput: React.FC<CountryPhoneInputProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
               placeholder="Search country or code..."
               className="w-full bg-transparent text-white font-sans text-[13.5px] placeholder:text-white/35 focus:outline-none"
             />
@@ -201,10 +208,10 @@ export const CountryPhoneInput: React.FC<CountryPhoneInputProps> = ({
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => handleSelectCountry(c)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-colors ${
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff5900] ${
                       isSelected
-                        ? 'bg-[#FF5A1F] text-black font-semibold'
-                        : 'text-white/85 hover:bg-white/[0.08] hover:text-white'
+                        ? 'border-[#ff5900] text-white font-semibold'
+                        : 'border-transparent text-white/85 hover:bg-white/[0.08] hover:text-white'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -212,12 +219,12 @@ export const CountryPhoneInput: React.FC<CountryPhoneInputProps> = ({
                       <span className="text-[13px] truncate">{c.name}</span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 font-mono text-[12px]">
-                      <span className={isSelected ? 'text-black/80' : 'text-white/50'}>
+                      <span className={isSelected ? 'text-white/80' : 'text-white/50'}>
                         {c.dialCode}
                       </span>
                       <span
                         className={`text-[10px] px-1.5 py-0.5 rounded ${
-                          isSelected ? 'bg-black/20 text-black' : 'bg-white/5 text-white/40'
+                          isSelected ? 'bg-white/10 text-white/80' : 'bg-white/5 text-white/40'
                         }`}
                       >
                         {c.digits}d

@@ -3,25 +3,14 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-/**
- * 3D Animated Wave Particle Background
- * Recreates the exact glowing particle terrain from the reference image:
- * - High-density undulating particle mesh
- * - Smooth, continuous wave-like flow calculated directly on the GPU
- * - Distinct luminous neon orange ridge crest
- * - Soft depth-fade into pitch-black background
- * - 60-120fps GPU accelerated with automatic viewport pause via IntersectionObserver
- */
 interface WhyChooseWaveBackgroundProps {
-  /**
-   * Master opacity factor for all wave particles (0.0 = invisible, 1.0 = fully bright).
-   * Default: 0.45 (subtle, elegant backdrop).
-   */
   opacity?: number;
+  palette?: 'cream' | 'orange';
 }
 
 export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = ({
   opacity = 0.45,
+  palette = 'cream',
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -39,14 +28,16 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
     const container = containerRef.current;
     if (!canvas || !container) return;
 
-    // Renderer
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance',
-    });
+    const orangeSurface = palette === 'orange';
+    let renderer: THREE.WebGLRenderer;
+    try {
+      // The footer's point shader already softens each particle edge.
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !orangeSurface });
+    } catch {
+      return;
+    }
 
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr);
 
@@ -65,12 +56,14 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
 
     const positions = new Float32Array(count * 3);
     const isOrange = new Float32Array(count);
-    const particleIndex = new Float32Array(count);
 
     const xSpacing = 1.6;
     const zSpacing = 1.5;
     const xOffset = (cols * xSpacing) / 2;
     const zOffset = (rows * zSpacing) / 2;
+    const ridgeRows = Array.from({ length: cols }, (_, column) =>
+      Math.floor(rows * 0.46 + Math.sin((column / cols) * Math.PI * 1.4 - 0.2) * (rows * 0.22)),
+    );
 
     let idx = 0;
     for (let iz = 0; iz < rows; iz++) {
@@ -84,11 +77,7 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
 
         // The glowing orange crest line:
         // A curvilinear ridge spanning diagonally across the terrain from mid-left to top-right
-        const normalizedX = ix / cols;
-        const orangeRidgeZ =
-          Math.floor(rows * 0.46 + Math.sin(normalizedX * Math.PI * 1.4 - 0.2) * (rows * 0.22));
-
-        const distFromOrange = Math.abs(iz - orangeRidgeZ);
+        const distFromOrange = Math.abs(iz - ridgeRows[ix]);
         if (distFromOrange === 0) {
           isOrange[idx] = 1.0; // primary orange crest
         } else if (distFromOrange === 1) {
@@ -97,7 +86,6 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
           isOrange[idx] = 0.0;
         }
 
-        particleIndex[idx] = idx;
         idx++;
       }
     }
@@ -105,32 +93,25 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute('aIsOrange', new THREE.BufferAttribute(isOrange, 1));
-    geometry.setAttribute('aIndex', new THREE.BufferAttribute(particleIndex, 1));
 
     // Custom Shaders for 100% GPU-computed Wave Dynamics
     const material = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uPixelRatio: { value: dpr },
-        // =========================================================================
-        // MASTER OPACITY FACTOR: Controls visible opacity of all particles
-        // Lower = dimmer / more subtle (e.g., 0.30 - 0.50)
-        // Higher = brighter / more pronounced (e.g., 0.70 - 1.0)
-        // =========================================================================
+        uOrangeSurface: { value: orangeSurface },
         uOpacity: { value: opacity },
       },
       vertexShader: `
         attribute float aIsOrange;
-        attribute float aIndex;
         uniform float uTime;
         uniform float uPixelRatio;
+        uniform bool uOrangeSurface;
 
-        varying float vIsOrange;
         varying float vAlpha;
         varying vec3 vColor;
 
         void main() {
-          vIsOrange = aIsOrange;
           vec3 pos = position;
 
           // Smooth compound wave equations matching the exact topography of the screenshot
@@ -155,14 +136,16 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
           // Crisp, pin-sharp point sizes (calibrated for high-res micro-dots, zero blur)
           float size = aIsOrange > 0.8 ? 16.0 : (aIsOrange > 0.2 ? 12.0 : 8.5);
           float calculatedSize = (size * uPixelRatio) * (48.0 / -mvPosition.z);
-          gl_PointSize = clamp(calculatedSize, 1.5, 9.0);
+          gl_PointSize = uOrangeSurface ? clamp(calculatedSize * 0.62, 1.0, 6.0) : clamp(calculatedSize, 1.5, 9.0);
 
-          // Perspective depth fade (particles fade softly into background darkness)
-          float depthFade = smoothstep(250.0, 42.0, -mvPosition.z);
+          float depthFade = 1.0 - smoothstep(42.0, 250.0, -mvPosition.z);
           // Height-based luminance (crests are brighter than troughs)
           float heightFactor = smoothstep(-22.0, 24.0, pos.y);
 
-          if (aIsOrange > 0.8) {
+          if (uOrangeSurface) {
+            vColor = mix(vec3(1.0, 0.62, 0.30), vec3(1.0, 0.94, 0.76), max(aIsOrange, heightFactor * 0.7));
+            vAlpha = (0.22 + heightFactor * 0.38 + aIsOrange * 0.38) * depthFade;
+          } else if (aIsOrange > 0.8) {
             // Vivid, solid Brand Orange (#FC6603)
             vColor = vec3(1.0, 0.40, 0.02);
             vAlpha = 1.0 * depthFade;
@@ -179,7 +162,6 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
         }
       `,
       fragmentShader: `
-        varying float vIsOrange;
         varying float vAlpha;
         varying vec3 vColor;
         uniform float uOpacity; // Master opacity factor (0.0 to 1.0)
@@ -197,7 +179,7 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
         }
       `,
       transparent: true,
-      blending: THREE.AdditiveBlending,
+      blending: orangeSurface ? THREE.NormalBlending : THREE.AdditiveBlending,
       depthWrite: false,
     });
 
@@ -205,17 +187,27 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
     scene.add(points);
     materialRef.current = material;
 
-    // Resize Handler
+    let renderedWidth = 0;
+    let renderedHeight = 0;
     const handleResize = () => {
-      if (!container || !renderer) return;
       const width = container.clientWidth;
       const height = container.clientHeight;
+      if (!width || !height) return;
+
+      const pixelRatioLimit = orangeSurface ? Math.max(1, Math.sqrt(1_450_000 / (width * height))) : 1.5;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5, pixelRatioLimit);
+      const ratioChanged = renderer.getPixelRatio() !== pixelRatio;
+      if (width === renderedWidth && height === renderedHeight && !ratioChanged) return;
+      renderedWidth = width;
+      renderedHeight = height;
 
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
 
-      renderer.setSize(width, height);
-      material.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.5);
+      renderer.setDrawingBufferSize(width, height, pixelRatio);
+      material.uniforms.uPixelRatio.value = pixelRatio;
+      renderer.render(scene, camera);
+      canvas.toggleAttribute('data-wave-ready', true);
     };
 
     handleResize();
@@ -226,26 +218,38 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
     let animationFrameId: number | null = null;
     let isVisible = false;
     let lastTime = performance.now();
+    let lastScrollTime = -Infinity;
+
+    const noteScroll = () => { lastScrollTime = performance.now(); };
 
     const animate = (currentTime: number) => {
-      if (!isVisible || document.hidden) {
+      if (!isVisible || document.hidden || reducedMotion.matches) {
         animationFrameId = null;
         return;
       }
 
-      const delta = (currentTime - lastTime) * 0.001;
+      const elapsed = currentTime - lastTime;
+      const fps = currentTime - lastScrollTime < 140 ? 30 : 60;
+      if (orangeSurface && elapsed < 1000 / fps - 1) {
+        animationFrameId = requestAnimationFrame(animate);
+        return;
+      }
       lastTime = currentTime;
 
       // Smooth, continuous forward wave progression
-      material.uniforms.uTime.value += Math.min(delta, 0.05);
+      material.uniforms.uTime.value += Math.min(elapsed * 0.001, 0.05);
 
       renderer.render(scene, camera);
       animationFrameId = requestAnimationFrame(animate);
     };
 
     const startLoop = () => {
-      if (animationFrameId === null && isVisible && !document.hidden) {
+      if (animationFrameId === null && isVisible && !document.hidden && !reducedMotion.matches) {
         lastTime = performance.now();
+        if (orangeSurface) {
+          noteScroll();
+          window.addEventListener('scroll', noteScroll, { passive: true });
+        }
         animationFrameId = requestAnimationFrame(animate);
       }
     };
@@ -255,10 +259,8 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
         cancelAnimationFrame(animationFrameId);
         animationFrameId = null;
       }
+      if (orangeSurface) window.removeEventListener('scroll', noteScroll);
     };
-
-    // Initial render so canvas isn't blank before scrolling near it
-    renderer.render(scene, camera);
 
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
@@ -268,27 +270,30 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
           else stopLoop();
         });
       },
-      { rootMargin: '150px' }
+      { rootMargin: orangeSurface ? '0px' : '150px' }
     );
     intersectionObserver.observe(container);
 
     const handleVisibilityChange = () => {
-      if (document.hidden) stopLoop();
+      if (document.hidden || reducedMotion.matches) stopLoop();
       else startLoop();
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    reducedMotion.addEventListener('change', handleVisibilityChange);
 
     return () => {
       stopLoop();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      reducedMotion.removeEventListener('change', handleVisibilityChange);
       geometry.dispose();
       material.dispose();
       renderer.dispose();
+      canvas.removeAttribute('data-wave-ready');
       materialRef.current = null;
     };
-  }, []);
+  }, [palette]);
 
   return (
     <div
@@ -299,11 +304,12 @@ export const WhyChooseWaveBackground: React.FC<WhyChooseWaveBackgroundProps> = (
       {/* Three.js Particle Wave Canvas */}
       <canvas ref={canvasRef} className="w-full h-full block" />
 
-      {/* Top subtle vignette so header remains 100% legible */}
-      <div className="absolute top-0 inset-x-0 h-44 bg-gradient-to-b from-[#F8EEE8] via-[#F8EEE8]/80 to-transparent pointer-events-none" />
-
-      {/* Bottom fade into section border */}
-      <div className="absolute bottom-0 inset-x-0 h-28 bg-gradient-to-t from-[#F8EEE8] to-transparent pointer-events-none" />
+      {palette === 'cream' && (
+        <>
+          <div className="absolute top-0 inset-x-0 h-44 bg-gradient-to-b from-[#F8EEE8] via-[#F8EEE8]/80 to-transparent pointer-events-none" />
+          <div className="absolute bottom-0 inset-x-0 h-28 bg-gradient-to-t from-[#F8EEE8] to-transparent pointer-events-none" />
+        </>
+      )}
     </div>
   );
 };

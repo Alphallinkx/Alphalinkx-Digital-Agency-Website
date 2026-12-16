@@ -78,7 +78,7 @@ export const MagneticHeading: React.FC<MagneticHeadingProps> = ({
       className={`relative inline-flex items-center justify-center select-none cursor-default ${className}`}
     >
       {/* Primary Black Ink Heading (Front) */}
-      <Component className="relative z-10 text-[#000000] uppercase font-display font-black tracking-[-0.03em] leading-[0.85] pointer-events-none">
+      <Component className="relative z-10 text-[#000000] uppercase font-display font-black leading-[0.85] pointer-events-none">
         {children}
       </Component>
 
@@ -86,7 +86,7 @@ export const MagneticHeading: React.FC<MagneticHeadingProps> = ({
       <Component
         ref={orangeRef}
         aria-hidden="true"
-        className="absolute inset-0 z-0 text-[#FF5400] uppercase font-display font-black tracking-[-0.03em] leading-[0.85] pointer-events-none will-change-transform"
+        className="absolute inset-0 z-0 text-[#FF5400] uppercase font-display font-black leading-[0.85] pointer-events-none will-change-transform"
       >
         {children}
       </Component>

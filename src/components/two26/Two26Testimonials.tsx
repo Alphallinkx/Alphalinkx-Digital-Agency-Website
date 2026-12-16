@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
 import { motion, useInView } from 'motion/react';
 import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react';
 import { Two26Button } from '../common/Two26Button';
+import { SectionEntrance } from '../common/SectionEntrance';
 import styles from './two26-testimonials.module.css';
 
 const REVIEWS = [
   {
     category: 'Web design',
     quote: 'They listened to what we needed and made every step feel clear.',
+    detail: 'The new site gives people a clearer picture of what we do and how to get started.',
     name: 'Alex Carter',
     role: 'Business owner',
     initials: 'AC',
@@ -17,6 +19,7 @@ const REVIEWS = [
   {
     category: 'Brand strategy',
     quote: 'Our brand finally feels like us. Thoughtful, clear and built with purpose.',
+    detail: 'We have a clearer way to talk about who we are and a consistent look to match.',
     name: 'Jordan Lee',
     role: 'Founder',
     initials: 'JL',
@@ -24,6 +27,7 @@ const REVIEWS = [
   {
     category: 'Development',
     quote: 'The details made the difference. Everything feels simpler to use.',
+    detail: 'The pages are easier to navigate, and our team can make everyday updates with confidence.',
     name: 'Sam Taylor',
     role: 'Product lead',
     initials: 'ST',
@@ -31,6 +35,7 @@ const REVIEWS = [
   {
     category: 'Collaboration',
     quote: 'We always knew what was happening, and what was coming next.',
+    detail: 'Regular updates and clear decisions made it easy for our team to stay involved.',
     name: 'Morgan Ellis',
     role: 'Marketing lead',
     initials: 'ME',
@@ -38,6 +43,7 @@ const REVIEWS = [
   {
     category: 'Digital experience',
     quote: 'From the first conversation to launch, it felt like one connected team.',
+    detail: 'The design and build came together around the same goals, which made the launch feel straightforward.',
     name: 'Casey Brooks',
     role: 'Business owner',
     initials: 'CB',
@@ -64,7 +70,7 @@ export function Two26Testimonials() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
-  const carouselRef = useRef<HTMLDivElement>(null);
+  const segmentsRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const elapsed = useRef(0);
   const activeIndex = useRef(0);
@@ -89,16 +95,17 @@ export function Two26Testimonials() {
     const next = (target + REVIEWS.length) % REVIEWS.length;
     elapsed.current = 0;
     activeIndex.current = next;
-    carouselRef.current?.style.setProperty('--review-progress', '.05');
+    segmentsRef.current?.style.setProperty('--review-progress', '.05');
     setIndex(next);
     if (announce) {
-      setAnnouncement(`Review ${next + 1} of ${REVIEWS.length}. ${REVIEWS[next].quote} Illustrative review.`);
+      const { quote, detail } = REVIEWS[next];
+      setAnnouncement(`Review ${next + 1} of ${REVIEWS.length}. ${quote} ${detail} Illustrative review.`);
     }
   }, []);
 
   useEffect(() => {
-    const carousel = carouselRef.current;
-    if (paused || !carousel) return;
+    const segments = segmentsRef.current;
+    if (paused || !segments) return;
 
     let previousTime = performance.now();
     let frame: number;
@@ -109,7 +116,7 @@ export function Two26Testimonials() {
       if (elapsed.current >= INTERVAL) {
         selectReview(activeIndex.current + 1);
       } else {
-        carousel.style.setProperty('--review-progress', String(Math.max(.05, elapsed.current / INTERVAL)));
+        segments.style.setProperty('--review-progress', String(Math.max(.05, elapsed.current / INTERVAL)));
       }
       frame = requestAnimationFrame(tick);
     };
@@ -135,7 +142,7 @@ export function Two26Testimonials() {
   };
 
   return (
-    <section id="testimonials" className={styles.section} aria-labelledby="testimonials-title">
+    <SectionEntrance id="testimonials" className={styles.section} aria-labelledby="testimonials-title">
       <div ref={panelRef} className={styles.inner}>
         <div className={styles.marquee} aria-hidden="true">
           <div className={styles.ribbon} data-paused={paused}>
@@ -148,7 +155,7 @@ export function Two26Testimonials() {
         </div>
 
         <div className={styles.content}>
-          <header className={styles.intro}>
+          <header className={styles.intro} data-entrance="intro">
             <p className={styles.eyebrow}><span aria-hidden="true">//</span> Client stories</p>
             <h2 id="testimonials-title" className={styles.title}>
               <span>Our clients</span>{' '}
@@ -162,7 +169,7 @@ export function Two26Testimonials() {
             <Two26Button to="/contact" variant="cream" className={styles.reviewLink}>Write a review</Two26Button>
           </header>
           <div
-            ref={carouselRef}
+            data-entrance="deck"
             className={styles.carousel}
             role="region"
             aria-label="Client reviews"
@@ -188,7 +195,7 @@ export function Two26Testimonials() {
               onPointerUp={endSwipe}
               onPointerCancel={() => { touchStart.current = null; }}
             >
-              {REVIEWS.map(({ category, quote, name, role, initials }, reviewIndex) => {
+              {REVIEWS.map(({ category, quote, detail, name, role, initials }, reviewIndex) => {
                 const slot = (reviewIndex - index + REVIEWS.length) % REVIEWS.length;
                 return (
                   <motion.article
@@ -209,7 +216,10 @@ export function Two26Testimonials() {
                       <span>{pad(reviewIndex + 1)} / {pad(REVIEWS.length)}</span>
                     </div>
                     <p className={styles.category}>{category}</p>
-                    <blockquote className={styles.quote}>“{quote}”</blockquote>
+                    <blockquote className={styles.quote}>
+                      <p className={styles.quoteLead}>“{quote}”</p>
+                      <p className={styles.quoteDetail}>{detail}</p>
+                    </blockquote>
                     <footer className={styles.author}>
                       <span className={styles.avatar} aria-hidden="true">{initials}</span>
                       <div className={styles.attribution}>
@@ -225,7 +235,7 @@ export function Two26Testimonials() {
 
             <div className={styles.controls}>
               <span className={styles.counter} aria-hidden="true">{pad(index + 1)} / {pad(REVIEWS.length)}</span>
-              <div className={styles.segments} role="group" aria-label="Choose a review">
+              <div ref={segmentsRef} className={styles.segments} role="group" aria-label="Choose a review">
                 {REVIEWS.map(({ category }, reviewIndex) => (
                   <button
                     key={category}
@@ -259,7 +269,7 @@ export function Two26Testimonials() {
           </div>
         </div>
       </div>
-    </section>
+    </SectionEntrance>
   );
 }
 

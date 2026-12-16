@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AppWindow, MapPin, Megaphone, ScanSearch, type LucideIcon } from 'lucide-react';
-import { Two26Button } from '../common/Two26Button';
+import { createSvgPathProbe } from '@/lib/svgPathGeometry';
 import { interpolateRouteProgress, servicePathSegments } from './service-route';
 import styles from './two26-services.module.css';
 
@@ -12,11 +12,7 @@ interface ServiceItem {
   id: string;
   label: [string, string];
   icon: LucideIcon;
-  title: string;
   shortDesc: string;
-  fullDesc: string;
-  deliverables: string[];
-  link: string;
 }
 
 const SERVICES: ServiceItem[] = [
@@ -24,45 +20,25 @@ const SERVICES: ServiceItem[] = [
     id: 'web',
     label: ['Web', 'development'],
     icon: AppWindow,
-    title: 'Hyper-Performance Web Development',
     shortDesc: 'Bespoke Next.js & React architectures scoring 99+ on Core Web Vitals.',
-    fullDesc:
-      'We build high-converting digital flagships engineered for extreme speed, search crawlability, and silky user experience. With micro-interactions, responsive scaling, and zero bloat, your site turns passive visitors into high-conviction customers.',
-    deliverables: ['Custom Next.js & TypeScript', 'Micro-Interactions & Motion', 'Zero-Layout-Shift (CLS)', 'Stripe & CRM Integrations'],
-    link: '/services/hyper-performance-web',
   },
   {
     id: 'aeo',
     label: ['AI search', 'visibility'],
     icon: ScanSearch,
-    title: 'Generative & Answer Engine Optimization (AEO/GEO)',
     shortDesc: 'Be the cited source of truth across ChatGPT, Perplexity, and Google AI.',
-    fullDesc:
-      'Search has evolved from 10 blue links to AI synthesized answers. We reverse-engineer large language model retrieval pipelines, establishing structured entity graphs, citation authority, and programmatic topical clusters that guarantee your brand is recommended first.',
-    deliverables: ['Knowledge Graph Architecture', 'Topical Authority Clusters', 'LLM Citation Monitoring', 'Schema & Entity Tuning'],
-    link: '/services/search-ai-visibility',
   },
   {
     id: 'local',
     label: ['Local', 'search'],
     icon: MapPin,
-    title: 'Local Dominance & Google 3-Pack',
     shortDesc: 'Capture the highest-intent local buyers in your geographic service radius.',
-    fullDesc:
-      'When prospective buyers search for what you do near them, you must own top positions. We optimize local entity consistency, review momentum loops, geo-targeted signals, and Google Business Profile authority to secure monopoly position in your target markets.',
-    deliverables: ['Google Business Profile Mastery', 'Local Geo-Grid Dominance', 'Automated Review Funnels', 'Citation Authority Defense'],
-    link: '/services/local-dominance-gmb',
   },
   {
     id: 'ads',
     label: ['Paid', 'acquisition'],
     icon: Megaphone,
-    title: 'High-ROAS Paid Acquisition & Funnels',
     shortDesc: 'Laser-targeted Google & Meta campaigns matched with dedicated landing pages.',
-    fullDesc:
-      'Traffic without conversion is vanity. We construct full-funnel ad architectures backed by relentless negative keyword filtering, conversion rate optimization, and dedicated message-matched landing experiences engineered to generate qualified appointments at predictable unit economics.',
-    deliverables: ['Google Search & Performance Max', 'Message-Matched Landing Pages', 'Server-Side CAPI Tracking', 'Multi-Touch Attribution'],
-    link: '/services/paid-media-roas',
   },
 ];
 
@@ -85,7 +61,6 @@ export function Two26Services() {
   const trackRef = useRef<SVGPathElement>(null);
   const progressRef = useRef<SVGPathElement>(null);
   const startRef = useRef<SVGGElement>(null);
-  const endRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -95,13 +70,13 @@ export function Two26Services() {
     const track = trackRef.current;
     const progress = progressRef.current;
     const startNode = startRef.current;
-    const endNode = endRef.current;
-    if (!section || !dot || !journey || !svg || !track || !progress || !startNode || !endNode) return;
+    if (!section || !dot || !journey || !svg || !track || !progress || !startNode) return;
 
     const markers = [...journey.querySelectorAll<HTMLElement>('[data-service-marker]')];
     const stops = journey.querySelectorAll<HTMLElement>('[data-service-stop]');
     const startRipple = startNode.querySelector('[data-service-ripple]');
     const compact = window.matchMedia('(max-width: 859px)');
+    const pathProbe = createSvgPathProbe();
     let disposed = false;
     let resizeFrame = 0;
     let startY = 0;
@@ -109,6 +84,7 @@ export function Two26Services() {
     let markerPositions: number[] = [];
     let endY = 0;
     let drawAtScroll = (amount: number) => amount;
+    let renderedProgress: number | undefined;
     let stopOffsets: { approach: number; arrival: number }[] = [];
     const stopReveals: number[] = [];
 
@@ -120,14 +96,16 @@ export function Two26Services() {
 
         const stop = stops[index];
         stop.style.setProperty('--service-reveal', String(reveal));
-        stop.toggleAttribute('data-service-unrevealed', reveal < .08);
         stopReveals[index] = reveal;
       });
     };
 
     const renderProgress = (scroll: number) => {
       const amount = drawAtScroll(scroll);
-      progress.setAttribute('stroke-dashoffset', String(1 - amount));
+      if (renderedProgress !== amount) {
+        progress.setAttribute('stroke-dashoffset', String(1 - amount));
+        renderedProgress = amount;
+      }
       updateStops(amount);
       return amount;
     };
@@ -149,16 +127,18 @@ export function Two26Services() {
       endY = journey.getBoundingClientRect().bottom - frame.top - 22;
       markerPositions = points.map(({ y }) => y);
       const start = { x: dotBox.left - frame.left + dotBox.width / 2, y: startY };
-      const end = { x: 12, y: endY };
+      const end = { x: 0, y: endY };
       const segments = servicePathSegments(points, start, end, width, compact.matches);
       const path = segments.join(' ');
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      const geometry = pathProbe ?? track;
       const stopLengths = points.map((_, index) => {
-        track.setAttribute('d', segments.slice(0, index + 1).join(' '));
-        return track.getTotalLength();
+        geometry.setAttribute('d', segments.slice(0, index + 1).join(' '));
+        return geometry.getTotalLength();
       });
+      geometry.setAttribute('d', path);
+      const pathLength = geometry.getTotalLength();
       track.setAttribute('d', path);
-      const pathLength = track.getTotalLength();
       const lead = compact.matches ? 145 : 325;
       stopOffsets = stopLengths.map(length => ({
         approach: Math.max(0, length - lead) / pathLength,
@@ -167,7 +147,6 @@ export function Two26Services() {
       progress.setAttribute('d', path);
       startNode.setAttribute('transform', `translate(${start.x} ${start.y})`);
       startRipple?.setAttribute('r', String(dotBox.width / 2));
-      endNode.setAttribute('transform', `translate(${end.x} ${end.y})`);
       trigger?.refresh();
     };
 
@@ -176,7 +155,6 @@ export function Two26Services() {
     const media = gsap.matchMedia();
     media.add('(prefers-reduced-motion: no-preference)', () => {
       let phase: 'start' | 'drawing' | 'end' | undefined;
-      endNode.dataset.reached = 'false';
       renderProgress(0);
       journey.dataset.serviceMotion = '';
       const playhead = { scroll: 0 };
@@ -189,8 +167,6 @@ export function Two26Services() {
           if (next === phase) return;
 
           if (phase && (next === 'start' || (phase === 'start' && next === 'drawing'))) pulseEndpoint(startNode);
-          if (phase && next === 'end') pulseEndpoint(endNode);
-          endNode.dataset.reached = String(next === 'end');
           phase = next;
         },
         scrollTrigger: {
@@ -218,14 +194,11 @@ export function Two26Services() {
       trigger = animation.scrollTrigger;
       return () => {
         trigger = undefined;
-        delete endNode.dataset.reached;
         delete journey.dataset.serviceMotion;
         progress.removeAttribute('stroke-dashoffset');
+        renderedProgress = undefined;
         stopReveals.length = 0;
-        stops.forEach(stop => {
-          stop.style.removeProperty('--service-reveal');
-          stop.removeAttribute('data-service-unrevealed');
-        });
+        stops.forEach(stop => stop.style.removeProperty('--service-reveal'));
         svg.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
       };
     }, journey);
@@ -266,15 +239,11 @@ export function Two26Services() {
         <g ref={startRef} data-service-endpoint="start">
           <circle className={styles.ripple} data-service-ripple r="9" />
         </g>
-        <g ref={endRef} data-service-endpoint="end">
-          <circle className={styles.ripple} data-service-ripple r="9" />
-          <circle className={styles.terminal} r="8.5" />
-        </g>
       </svg>
 
       <div ref={journeyRef} className={styles.journey}>
         <ul className={styles.stops} role="list">
-          {SERVICES.map(({ id, label, icon: Icon, title, shortDesc, fullDesc, deliverables, link }) => (
+          {SERVICES.map(({ id, label, icon: Icon, shortDesc }) => (
             <li key={id} className={styles.stop} data-service-stop>
               <div className={styles.service}>
                 <h3 className={styles.serviceTitle}>
@@ -284,32 +253,11 @@ export function Two26Services() {
                   </span>
                   <span className={styles.wordEnd}>{label[1]}</span>
                 </h3>
-                <details className={styles.details} name="homepage-service-details">
-                  <summary className={styles.summary}>
-                    <span className="sr-only">Service details for {label.join(' ')}. </span>
-                    {shortDesc}
-                  </summary>
-                  <div className={styles.detailPanel}>
-                    <p className={styles.fullTitle}>{title}</p>
-                    <p>{fullDesc}</p>
-                    <ul>
-                      {deliverables.map(item => <li key={item}>{item}</li>)}
-                    </ul>
-                    <Two26Button to={link} variant="black" className="!font-display !normal-case !tracking-tight">
-                      Explore service
-                    </Two26Button>
-                  </div>
-                </details>
+                <p className={styles.description}>{shortDesc}</p>
               </div>
             </li>
           ))}
         </ul>
-      </div>
-
-      <div className={styles.footer}>
-        <Two26Button to="/services" variant="black" className="!font-display !normal-case !tracking-tight">
-          View all services
-        </Two26Button>
       </div>
     </section>
   );

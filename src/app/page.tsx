@@ -38,7 +38,7 @@ export default function HomePage() {
       {/* 06. TESTIMONIALS: 3D stacked card deck with organic rotation & shuffle */}
       <Two26Testimonials />
 
-      {/* 07. FAQ: Things you might ask with dual magnetic offset */}
+      {/* 07. FAQ */}
       <Two26Faq />
 
       {/* 08. MULTI-STEP KICKOFF INQUIRY SPRINT */}

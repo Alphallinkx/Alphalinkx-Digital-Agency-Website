@@ -21,16 +21,41 @@ const actionButton = 'min-h-11 !gap-1.5 !py-1 !pl-2.5 lg:!gap-2 lg:!pl-3 !pr-1.5
 
 export const Navbar: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
-    const updateScrollState = () => setIsScrolled(window.scrollY > 24);
-    updateScrollState();
+    let turningPoint = Math.max(0, window.scrollY);
+    let scrolled = turningPoint > 24;
+    let hidden = false;
+    setIsScrolled(scrolled);
+    setIsHidden(false);
+
+    const updateScrollState = () => {
+      const scrollY = Math.max(0, window.scrollY);
+      const pastTop = scrollY > 24;
+      if (scrolled !== pastTop) {
+        scrolled = pastTop;
+        setIsScrolled(scrolled);
+      }
+
+      // Accumulate travel from the last high or low point so small reversals
+      // do not restart the header transition.
+      turningPoint = !pastTop ? scrollY : hidden
+        ? Math.max(turningPoint, scrollY)
+        : Math.min(turningPoint, scrollY);
+      const hide = pastTop && (hidden ? turningPoint - scrollY < 18 : scrollY - turningPoint >= 28);
+      if (hide === hidden) return;
+      turningPoint = scrollY;
+      hidden = hide;
+      setIsHidden(hidden);
+    };
+
     window.addEventListener('scroll', updateScrollState, { passive: true });
     return () => window.removeEventListener('scroll', updateScrollState);
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     setIsMegaMenuOpen(false);
@@ -66,7 +91,12 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="site-header fixed inset-x-0 top-0 z-50" data-scrolled={isScrolled} data-home={pathname === '/'}>
+      <header
+        className="site-header fixed inset-x-0 top-0 z-50"
+        data-home={pathname === '/'}
+        data-scrolled={isScrolled}
+        data-hidden={isHidden && !isMegaMenuOpen && !isMobileMenuOpen}
+      >
         <div className="grid h-full w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 px-4 sm:px-5 lg:px-8 xl:px-10">
           <nav aria-label="Main navigation" className="hidden items-center gap-3 lg:flex xl:gap-5">
             {navigation.map(({ title, href }) => (

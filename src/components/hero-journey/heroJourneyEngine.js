@@ -1,4 +1,5 @@
 import { LAYOUTS, SIZE } from './heroJourneyLayout';
+import { createSvgPathProbe } from '../../lib/svgPathGeometry';
 
 /* Alphalinkx hero — "service journey" scene. Framework-free, needs GSAP 3.
    Mounts the responsive scene and returns a cleanup function.
@@ -13,6 +14,7 @@ function initHeroJourney(root, { gsap, assets, id, entrance }) {
   const nodeId = `${id}-node`;
   const NS = 'http://www.w3.org/2000/svg';
   const KEYS = Object.keys(SIZE);
+  const pathProbe = createSvgPathProbe();
 
   /* ---------- build DOM ---------- */
   root.replaceChildren();
@@ -27,9 +29,22 @@ function initHeroJourney(root, { gsap, assets, id, entrance }) {
   stage.appendChild(svg);
   svg.style.setProperty('--hj-filter', `url(#${glowId})`);
   const layers = { shadow: g('hj-w-shadow'), base: g('hj-w-base'), hi: g('hj-w-hi'), comet: g('hj-w-comet') };
-  const wireEls = [0, 1, 2, 3, 4].map(() => ({
-    shadow: p(layers.shadow), base: p(layers.base), hi: p(layers.hi), comet: p(layers.comet),
-  }));
+  const defs = svg.querySelector('defs');
+  const wireEls = [0, 1, 2, 3, 4].map((index) => {
+    const path = p(defs);
+    path.id = `${id}-wire-${index}`;
+    path.setAttribute('pathLength', '1');
+    const usePath = (layer) => {
+      const use = document.createElementNS(NS, 'use');
+      use.setAttribute('href', `#${path.id}`);
+      layer.appendChild(use);
+      return use;
+    };
+    const strokes = [usePath(layers.shadow), usePath(layers.base), usePath(layers.hi)];
+    const comet = usePath(layers.comet);
+    comet.style.opacity = '0';
+    return { path, strokes, comet, drawn: undefined, active: false };
+  });
   const imageDecodes = [];
   let disposed = false;
   KEYS.forEach((k) => {
@@ -68,6 +83,8 @@ function initHeroJourney(root, { gsap, assets, id, entrance }) {
   let inView = false;
   let ticking = false;
   let imagesReady = false;
+  let sparksVisible = false;
+  const visibleHalos = new Set();
 
   const centerOf = (k) => [L.obj[k][0] + SIZE[k][0] / 2, L.obj[k][1] + SIZE[k][1] / 2 + L.dy];
 
@@ -128,34 +145,54 @@ function initHeroJourney(root, { gsap, assets, id, entrance }) {
       const sc = 1 + S.lift[k] * 0.004;
       const ry = reduce ? 0 : mouse.x * 9 * d, rx = reduce ? 0 : -mouse.y * 7 * d;
       objEl[k].style.transform = `translate(${o[k][0]}px,${o[k][1]}px) perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${sc})`;
-      glowEl[k].style.opacity = S.halo[k];
-      glowEl[k].style.transform = `translate(${o[k][0]}px,${o[k][1]}px) scale(${0.8 + S.halo[k] * 0.3})`;
+      if (S.halo[k] > 0) {
+        visibleHalos.add(k);
+        glowEl[k].style.opacity = S.halo[k];
+        glowEl[k].style.transform = `translate(${o[k][0]}px,${o[k][1]}px) scale(${0.8 + S.halo[k] * 0.3})`;
+      } else if (visibleHalos.delete(k)) {
+        glowEl[k].style.opacity = '0';
+      }
       const lift = o[k][1];
       shEl[k].style.opacity = Math.max(0.2, 0.9 - lift * 0.015);
       shEl[k].style.transform = `translateX(${o[k][0] * 0.5}px) scale(${1 + lift * 0.01})`;
     }
-    const wireLengths = L.wires.map((w, i) => {
+    let dotVisible = false;
+    L.wires.forEach((w, i) => {
       const pts = w.p.map(([k, x, y]) => `${x + o[k][0]},${y + L.dy + o[k][1]}`);
-      const d = pathD(pts), e = wireEls[i];
-      [e.shadow, e.base, e.hi, e.comet].forEach((q) => q.setAttribute('d', d));
-      return e.base.getTotalLength();
-    });
-    wireEls.forEach((e, i) => {
-      const len = wireLengths[i];
-      [e.shadow, e.base, e.hi].forEach((q) => {
-        if (S.draw[i] >= 1) q.style.strokeDasharray = 'none';
-        else { q.style.strokeDasharray = `${len} ${len}`; q.style.strokeDashoffset = len * (1 - S.draw[i]); }
-      });
-      const seg = 80, pr = S.prog[i];
-      e.comet.style.strokeDasharray = `${seg} ${len + seg * 2}`;
-      e.comet.style.strokeDashoffset = seg - pr * (len + seg);
-      e.comet.style.opacity = pr > 0 && pr < 1 ? 1 : 0;
-      if (pr > 0 && pr < 1) {
-        const pt = e.base.getPointAtLength(Math.min(pr * (len + seg), len));
+      const wire = wireEls[i];
+      const path = pathD(pts);
+      wire.path.setAttribute('d', path);
+
+      const draw = S.draw[i];
+      if (wire.drawn !== draw) {
+        wire.drawn = draw;
+        for (const stroke of wire.strokes) {
+          stroke.style.strokeDasharray = draw >= 1 ? 'none' : '1 1';
+          stroke.style.strokeDashoffset = String(1 - draw);
+        }
+      }
+
+      const progress = S.prog[i];
+      const active = progress > 0 && progress < 1;
+      if (wire.active !== active) {
+        wire.active = active;
+        wire.comet.style.opacity = active ? '1' : '0';
+      }
+      if (active) {
+        // Measure the moving comet without flushing pending writes to the scene.
+        const geometry = pathProbe ?? wire.path;
+        pathProbe?.setAttribute('d', path);
+        const length = geometry.getTotalLength();
+        if (!length) return;
+        const segment = 80 / length;
+        wire.comet.style.strokeDasharray = `${segment} ${1 + segment * 2}`;
+        wire.comet.style.strokeDashoffset = String(segment - progress * (1 + segment));
+        const pt = geometry.getPointAtLength(Math.min(progress * (length + 80), length));
         dot.setAttribute('transform', `translate(${pt.x} ${pt.y})`);
+        dotVisible = true;
       }
     });
-    dot.style.opacity = S.prog.some((v) => v > 0 && v < 1) ? 1 : 0;
+    dot.style.opacity = dotVisible ? 1 : 0;
     L.nodes.forEach(([k, x, y], i) => {
       const shown = Math.max(0, Math.min(1, (S.draw[i] - 0.25) * 3));
       nodeEls[i].setAttribute('transform', `translate(${x + o[k][0]} ${y + L.dy + o[k][1]}) scale(${shown * (1 + S.node[i] * 0.5)})`);
@@ -163,12 +200,18 @@ function initHeroJourney(root, { gsap, assets, id, entrance }) {
     win.style.opacity = S.win;
     ring.style.opacity = S.ring > 0 && S.ring < 1 ? 1 - S.ring : 0;
     ring.style.transform = `translate(-50%,-50%) scale(${0.3 + S.ring * 1.2})`;
-    sparkBox.style.transform = `translate(${o.booked[0]}px,${o.booked[1]}px)`;
-    sparks.forEach((sp, i) => {
-      const a = -100 + i * 25;
-      sp.style.opacity = S.spark > 0 && S.spark < 1 ? 1 - S.spark : 0;
-      sp.style.transform = `rotate(${a}deg) translateY(${-(Math.abs(a) > 60 ? 175 : 150) - S.spark * 70}px) scaleY(${1 - S.spark * 0.7})`;
-    });
+    const showSparks = S.spark > 0 && S.spark < 1;
+    if (showSparks) {
+      sparkBox.style.transform = `translate(${o.booked[0]}px,${o.booked[1]}px)`;
+      sparks.forEach((sp, i) => {
+        const a = -100 + i * 25;
+        sp.style.opacity = 1 - S.spark;
+        sp.style.transform = `rotate(${a}deg) translateY(${-(Math.abs(a) > 60 ? 175 : 150) - S.spark * 70}px) scaleY(${1 - S.spark * 0.7})`;
+      });
+    } else if (sparksVisible) {
+      sparks.forEach(sp => { sp.style.opacity = '0'; });
+    }
+    sparksVisible = showSparks;
   }
 
   /* ---------- timelines ---------- */

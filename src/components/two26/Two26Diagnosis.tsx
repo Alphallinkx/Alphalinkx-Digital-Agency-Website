@@ -12,6 +12,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Two26Button } from '@/components/common/Two26Button';
+import { SectionEntrance } from '@/components/common/SectionEntrance';
 import styles from './two26-diagnosis.module.css';
 
 const challenges = [
@@ -55,9 +56,9 @@ const challenges = [
 
 export function Two26Diagnosis() {
   return (
-    <section id="diagnosis" className={styles.section} aria-labelledby="diagnosis-title">
+    <SectionEntrance id="diagnosis" className={styles.section} aria-labelledby="diagnosis-title">
       <div className={styles.inner}>
-        <header className={styles.header}>
+        <header className={styles.header} data-entrance="intro">
           <p className={styles.eyebrow}>The Diagnosis</p>
           <h2 id="diagnosis-title" className={styles.title}>
             Where is your growth<br /> chain <em>breaking?</em>
@@ -71,28 +72,27 @@ export function Two26Diagnosis() {
           <Two26Button
             to="#free-audit"
             variant="black"
-            className={`${styles.auditLink} !font-display !normal-case !tracking-tight`}
+            className={`${styles.auditLink} !font-display !normal-case !tracking-normal`}
           >
             Get a Free Audit
           </Two26Button>
         </header>
 
         <ol className={styles.tiles} role="list">
-          {challenges.map(({ label, title, description, icon }, index) => (
-            <li key={label} className={styles.tile}>
-              <div className={styles.tileTop} aria-hidden="true">
-                <div className={styles.iconTile}>
+          {challenges.map(({ label, title, description, icon }) => (
+            <li key={label} className={styles.tileItem} data-entrance="tile">
+              <div className={styles.tile}>
+                <div className={styles.iconTile} aria-hidden="true">
                   <div className={styles.icon}>{icon}</div>
                 </div>
-                <span className={styles.number}>{String(index + 1).padStart(2, '0')}</span>
+                <p className={styles.category}>{label}</p>
+                <h3 className={styles.challenge}>{title}</h3>
+                <p className={styles.description}>{description}</p>
               </div>
-              <p className={styles.category}>{label}</p>
-              <h3 className={styles.challenge}>{title}</h3>
-              <p className={styles.description}>{description}</p>
             </li>
           ))}
         </ol>
       </div>
-    </section>
+    </SectionEntrance>
   );
 }

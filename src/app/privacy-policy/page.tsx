@@ -42,14 +42,14 @@ export default function PrivacyPolicyPage() {
             </p>
           </section>
 
-          <section>
+          <section id="cookies" className="scroll-mt-24">
             <h2 className="text-xl font-display font-bold text-white mb-3">3. Cookies & Analytical Telemetry</h2>
             <p>
               We employ essential performance cookies and anonymous analytical tracking to monitor Core Web Vitals, page rendering speeds, and user navigation paths to ensure optimal WebGL performance.
             </p>
           </section>
 
-          <section>
+          <section id="data-requests" className="scroll-mt-24">
             <h2 className="text-xl font-display font-bold text-white mb-3">4. Data Deletion Requests</h2>
             <p>
               You may request full removal of your submitted project brief or newsletter subscription at any time by contacting our compliance office at{' '}

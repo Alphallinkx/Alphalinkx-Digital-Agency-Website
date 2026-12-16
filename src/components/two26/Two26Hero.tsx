@@ -6,7 +6,7 @@ import { MagneticHeading } from '../common/MagneticHeading';
 import HeroJourney from '../hero-journey/HeroJourney';
 
 const loopPath = 'M -88 8 C 8 67 180 166 218 320 C 255 463 161 545 59 506 C -38 468 -44 345 30 361 C 117 380 172 538 104 635 C 62 694 5 719 -78 743';
-const headlineSize = 'block text-[clamp(32px,6.75vw,120px)] tracking-[-0.04em] leading-[0.89]';
+const headlineSize = 'block text-[clamp(32px,6.75vw,120px)] leading-[0.89]';
 const entranceEase = [0.16, 1, 0.3, 1] as const;
 
 export function Two26Hero() {
@@ -30,7 +30,7 @@ export function Two26Hero() {
           viewBox="0 0 255 744"
           fill="none"
         >
-          <g className="two26-hero-loop-drift">
+          <g className="side-loop-drift">
             <motion.path
               data-hero-loop
               d={loopPath}

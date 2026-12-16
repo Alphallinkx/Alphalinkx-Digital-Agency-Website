@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { SectionEntrance } from '../common/SectionEntrance';
 import styles from './two26-results.module.css';
 
 const RESULTS = [
@@ -67,21 +68,25 @@ export function Two26Results() {
     const media = gsap.matchMedia();
 
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      const tweens: gsap.core.Tween[] = [];
-      const countedCards = new Set<Element>();
+      const tweens = new Map<Element, gsap.core.Tween>();
       const threshold = 0.35;
       const observer = new IntersectionObserver(entries => {
         for (const entry of entries) {
-          const visible = entry.intersectionRatio >= threshold;
-          entry.target.toggleAttribute('data-result-visible', visible);
-          if (!visible || countedCards.has(entry.target)) continue;
-          countedCards.add(entry.target);
+          const card = entry.target;
+          const tween = tweens.get(card);
+          if (tween) {
+            card.toggleAttribute('data-result-paused', !entry.isIntersecting);
+            tween.paused(!entry.isIntersecting);
+            continue;
+          }
+          if (entry.intersectionRatio < threshold) continue;
 
-          const index = cards.indexOf(entry.target);
+          card.setAttribute('data-result-animated', '');
+          const index = cards.indexOf(card);
           const { value, decimals } = RESULTS[index];
           const counter = counters[index];
           const progress = { value: 0 };
-          tweens.push(gsap.to(progress, {
+          tweens.set(card, gsap.to(progress, {
             value,
             duration: 1.4,
             ease: 'power2.out',
@@ -91,7 +96,7 @@ export function Two26Results() {
             },
           }));
         }
-      }, { threshold });
+      }, { threshold: [0, threshold] });
 
       cards.forEach((card, index) => {
         counters[index].textContent = (0).toFixed(RESULTS[index].decimals);
@@ -104,7 +109,8 @@ export function Two26Results() {
         counters.forEach((counter, index) => {
           const { value, decimals } = RESULTS[index];
           counter.textContent = value.toFixed(decimals);
-          cards[index].removeAttribute('data-result-visible');
+          cards[index].removeAttribute('data-result-animated');
+          cards[index].removeAttribute('data-result-paused');
         });
       };
     });
@@ -113,9 +119,9 @@ export function Two26Results() {
   }, []);
 
   return (
-    <section id="results" className={styles.section} aria-labelledby="results-title">
+    <SectionEntrance id="results" className={styles.section} aria-labelledby="results-title">
       <div className={styles.inner}>
-        <header className={styles.header}>
+        <header className={styles.header} data-entrance="intro">
           <p className={styles.eyebrow}><span aria-hidden="true">//</span> Our results</p>
           <h2 id="results-title" className={styles.title}>
             Results backed by <span className={styles.highlight}>real measurement.</span>
@@ -130,7 +136,7 @@ export function Two26Results() {
             const finalValue = value.toFixed(decimals);
 
             return (
-              <li key={label} className={styles.card}>
+              <li key={label} className={styles.card} data-entrance="metric">
                 <div className={styles.metric}>
                   <p className={styles.number}>
                     <span aria-hidden="true">
@@ -163,6 +169,6 @@ export function Two26Results() {
           })}
         </ul>
       </div>
-    </section>
+    </SectionEntrance>
   );
 }
