@@ -42,13 +42,13 @@ export function Two26Faq() {
   return (
     <SectionEntrance id="faq" className={styles.section} aria-labelledby={`${id}-heading`} pauseOffscreen>
       <div className={styles.layout}>
-        <div data-entrance="intro">
-          <p className={styles.eyebrow}><span aria-hidden="true">//</span> FAQ</p>
-          <h2 id={`${id}-heading`} className={styles.heading}>
+        <div className={styles.introColumn} data-entrance="intro">
+          <p className="section-eyebrow">FAQ</p>
+          <h2 id={`${id}-heading`} className={`font-section-heading ${styles.heading}`}>
             <span>Your questions.</span>
             <span>Clear answers.</span>
           </h2>
-          <p className={styles.intro}>
+          <p className={`section-supporting-text ${styles.intro}`}>
             Everything you need to know about working with AlphaLinkx, in one place.
           </p>
           <div className={styles.artwork} data-entrance="artwork" aria-hidden="true">

@@ -98,11 +98,9 @@ export default function ServiceDetailPage() {
                 <IconComp className="w-6 h-6" />
               </div>
 
-              <span className="font-mono text-[12px] font-medium tracking-[0.18em] text-[#FF5A1F] uppercase">
-                // CAPABILITY SPECIFICATION
-              </span>
+              <p className="section-eyebrow">Capability specification</p>
 
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-extrabold text-white tracking-[-0.03em] mt-2 leading-[1.05]">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-extrabold text-white tracking-[-0.03em] leading-[1.05]">
                 {service.title}
               </h1>
 
@@ -181,7 +179,7 @@ export default function ServiceDetailPage() {
         {/* 4-Stage Process for this service */}
         {service.process && service.process.length > 0 && (
           <div className="mb-16">
-            <h2 className="text-2xl font-display font-bold text-white mb-8">
+            <h2 className="font-section-heading text-2xl text-white mb-8">
               Service Execution Roadmap
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -209,10 +207,8 @@ export default function ServiceDetailPage() {
         {service.faqs && service.faqs.length > 0 && (
           <div className="mb-20 max-w-4xl mx-auto">
             <div className="text-center mb-10">
-              <span className="text-xs font-mono font-semibold tracking-widest text-[#FC6603] uppercase">
-                FREQUENTLY ASKED QUESTIONS
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mt-2">
+              <p className="section-eyebrow">Frequently asked questions</p>
+              <h2 className="font-section-heading text-2xl sm:text-3xl text-white">
                 Questions Regarding {service.title}
               </h2>
             </div>

@@ -59,11 +59,11 @@ export function Two26Diagnosis() {
     <SectionEntrance id="diagnosis" className={styles.section} aria-labelledby="diagnosis-title">
       <div className={styles.inner}>
         <header className={styles.header} data-entrance="intro">
-          <p className={styles.eyebrow}>The Diagnosis</p>
-          <h2 id="diagnosis-title" className={styles.title}>
+          <p className={`section-eyebrow ${styles.eyebrow}`}>The Diagnosis</p>
+          <h2 id="diagnosis-title" className={`font-section-heading ${styles.title}`}>
             Where is your growth<br /> chain <em>breaking?</em>
           </h2>
-          <div className={styles.intro}>
+          <div className={`section-supporting-text ${styles.intro}`}>
             <p>Recognize any of these challenges? Here’s where growth can get held back.</p>
             <a className={styles.servicesLink} href="#services">
               See our services <ArrowUpRight aria-hidden="true" />

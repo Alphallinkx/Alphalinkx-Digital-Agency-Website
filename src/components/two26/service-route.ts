@@ -169,6 +169,28 @@ function risingLoop(origin: Point, size: number) {
   };
 }
 
+export function snakeServicePathSegments(stops: Point[], start: Point, end: Point, width: number) {
+  const points = [start, ...stops, end];
+
+  return points.slice(1).map((next, index) => {
+    const previous = points[index];
+    if (index === 0) {
+      const drop = next.y - start.y;
+      const turn = point(Math.min(width * .93, Math.max(width * .84, start.x + width * .16)), start.y + drop * .25);
+      const reach = turn.x - start.x;
+      const entry = [point(start.x + reach * .62, start.y), point(turn.x, turn.y - drop * .15), turn];
+      const descent = [point(turn.x, turn.y + drop * .26), point(next.x, turn.y + drop * .04), next];
+      return `M ${format(start)} C ${entry.map(format).join(' ')} C ${descent.map(format).join(' ')}`;
+    }
+
+    const isExit = next === end;
+    const handle = (next.y - previous.y) * (isExit ? .76 : .66);
+    const first = point(previous.x, previous.y + handle);
+    const second = isExit ? point(width * .32, end.y) : point(next.x, next.y - handle);
+    return `C ${[first, second, next].map(format).join(' ')}`;
+  });
+}
+
 export function servicePathSegments(points: Point[], start: Point, end: Point, width: number, compact: boolean) {
   const first = points[0];
   const last = points[points.length - 1];

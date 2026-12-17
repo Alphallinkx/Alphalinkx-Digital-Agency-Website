@@ -82,12 +82,15 @@ function initChainRibbon(root, opts = {}) {
     return [a.x + (b.x - a.x) * fraction, a.y + (b.y - a.y) * fraction];
   }
 
-  function makeChip(label, icon, scale, font, arch) {
-    const size = chip * .38, radius = chip * .34;
+  function makeChip(label, icon, scale, fontFamily, arch) {
+    const size = Math.max(13.5, chip * .38);
+    const radius = chip * .34;
     const lead = radius + chip * .24;
+    const trail = chip * (width < 640 ? .82 : .44);
+    const font = `700 ${size}px ${fontFamily}`;
     measure.font = font;
     const textWidth = measure.measureText(label).width;
-    const span = lead + textWidth + chip * .44 - chip / 2;
+    const span = lead + textWidth + trail - chip / 2;
     const inset = (chip + band * .04) / 2 + 1;
     const bend = Math.min(chip * .11, 2 * arch * (span / width) ** 2);
     const sprite = document.createElement('canvas');
@@ -139,11 +142,11 @@ function initChainRibbon(root, opts = {}) {
   function build() {
     width = root.clientWidth || 1;
     // Match the reserved dimensions in chain-ribbon.css.
-    band = Math.max(84, Math.min(152, width * .08));
-    const arch = Math.max(width * .148, band * (width < 600 ? 1.55 : 1.85));
+    band = Math.max(56, Math.min(84, width * .14), Math.min(152, width * .08));
+    const arch = Math.max(width * .148, Math.min(band * 1.85, width * .4 - 192));
     const top = Math.max(0, band / 2 + 2 - .214 * arch);
     const height = arch * 1.05 + band * .72 + top;
-    chip = Math.max(40, Math.min(60, band * .44));
+    chip = width < 640 ? 34 : Math.max(40, Math.min(60, band * .44));
     const y = value => value * arch + top;
     // Ease the lift on the left into the crest along one continuous curve.
     const path = `M${-.25 * width} ${y(1.75)}
@@ -163,7 +166,7 @@ function initChainRibbon(root, opts = {}) {
     if (!measure) return;
 
     const scale = Math.min(devicePixelRatio || 1, 2);
-    const font = `700 ${chip * .38}px ${getComputedStyle(motion).fontFamily}`;
+    const fontFamily = getComputedStyle(motion).fontFamily;
     length = face.getTotalLength();
     points = Array.from({ length: Math.floor(length / sampleStep) + 2 },
       (_, index) => face.getPointAtLength(Math.min(length, index * sampleStep)));
@@ -172,7 +175,7 @@ function initChainRibbon(root, opts = {}) {
 
     period = 0;
     const pattern = items.map(([label, key]) => {
-      const art = makeChip(label, icons.get(key), scale, font, arch);
+      const art = makeChip(label, icons.get(key), scale, fontFamily, arch);
       const start = period;
       const gap = chip * 1.95;
       period += art.span + gap;
@@ -273,12 +276,13 @@ function initChainRibbon(root, opts = {}) {
     lastTime = now;
     elapsed += dt;
     const drift = -speed * (band / 115);
+    const scrollBoost = Math.min(1, band / 84);
     const y = window.scrollY;
-    if (!drag) impulse = Math.max(-900, Math.min(900, impulse - (y - lastY) * 4));
+    if (!drag) impulse = Math.max(-900, Math.min(900, impulse - (y - lastY) * 4 * scrollBoost));
     lastY = y;
     if (introStart === undefined) {
       introStart = elapsed;
-      velocity = impulse = drift * 8;
+      velocity = impulse = drift * 8 * scrollBoost;
     }
     reveal();
     hover += (hoverTarget - hover) * (1 - Math.pow(.015, dt));

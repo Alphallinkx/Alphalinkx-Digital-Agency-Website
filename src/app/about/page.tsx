@@ -33,10 +33,8 @@ export default function AboutPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="max-w-3xl mb-16">
-          <span className="font-mono text-[12px] font-medium tracking-[0.18em] text-[#FF5A1F] uppercase">
-            // ABOUT ALPHALINKX
-          </span>
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-extrabold text-white tracking-[-0.03em] uppercase mt-3 leading-[1.02]">
+          <p className="section-eyebrow">About Alphalinkx</p>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-extrabold text-white tracking-[-0.03em] uppercase leading-[1.02]">
             THE ARCHITECTURE OF DIGITAL GROWTH.
           </h1>
           <p className="font-sans text-[16px] sm:text-[17px] text-[#C2C2C2] mt-5 leading-[1.6]">
@@ -47,11 +45,11 @@ export default function AboutPage() {
         {/* Narrative Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch mb-20">
           <div className="lg:col-span-7 glass-panel rounded-3xl p-8 sm:p-12 border border-white/10 bg-gradient-to-br from-[#0F121C] to-[#0A0C13]">
-            <h2 className="text-2xl sm:text-3xl font-display font-extrabold text-white tracking-[-0.02em] leading-[1.1] mb-6">
+            <h2 className="font-section-heading text-2xl sm:text-3xl text-white">
               Engineering what’s next.
             </h2>
             <div className="space-y-4 font-sans text-[16px] text-[#C2C2C2] leading-[1.6]">
-              <p>
+              <p className="section-supporting-text">
                 In a digital landscape flooded with templated page builders and slow corporate agencies, Alphalinkx was built to offer a distinct alternative: an elite strike team capable of taking a complex vision and bringing it to life with surgical precision.
               </p>
               <p>
@@ -92,10 +90,8 @@ export default function AboutPage() {
         {/* Core Values */}
         <div className="mb-20">
           <div className="max-w-2xl mb-12">
-            <span className="font-mono text-[12px] font-medium uppercase tracking-[0.18em] text-[#FF5A1F]">
-              // OUR CODE
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-[54px] font-display font-extrabold text-white tracking-[-0.02em] leading-[1.1] mt-2">
+            <p className="section-eyebrow">Our code</p>
+            <h2 className="font-section-heading text-3xl sm:text-4xl lg:text-[54px] text-white">
               Values that drive every line of code.
             </h2>
           </div>

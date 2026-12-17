@@ -100,7 +100,7 @@ function ProjectCard({ project }: { project: typeof projects[number] }) {
           <img
             src={imageUrl(640)}
             srcSet={`${imageUrl(640)} 640w, ${imageUrl(1000)} 1000w`}
-            sizes="(min-width: 1920px) 602px, (min-width: 1050px) 32vw, (min-width: 640px) 48vw, 96vw"
+            sizes="(min-width: 1920px) 602px, (min-width: 1050px) 32vw, (min-width: 540px) 48vw, calc(100vw - 40px)"
             alt=""
             loading="lazy"
             decoding="async"
@@ -167,8 +167,8 @@ export function Two26Projects() {
     <section ref={sectionRef} id="work" className={styles.section} aria-labelledby="work-title">
       <div className={styles.inner}>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>Portfolio</p>
-          <h2 id="work-title" className={styles.title}>Selected work<span>.</span></h2>
+          <p className="section-eyebrow">Portfolio</p>
+          <h2 id="work-title" className={`font-section-heading ${styles.title}`}>Selected work<span>.</span></h2>
         </header>
 
         <div className={styles.grid}>

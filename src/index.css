@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --site-header-height: 76px;
   --font-display: 'Bricolage Grotesque Variable';
   --font-sans: 'Schibsted Grotesk Variable';
   --font-mono: 'JetBrains Mono Variable';
@@ -48,11 +49,28 @@ h1, h2, h3, h4, h5, h6, .font-display {
 }
 
 .font-section-heading {
-  font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.1;
-  text-transform: none; /* Premium sentence case contrast */
+  line-height: 1.02;
+  overflow-wrap: break-word;
+  text-transform: capitalize;
+}
+
+.section-eyebrow {
+  margin-block-end: 12px;
+  color: var(--section-eyebrow-color, var(--brand-orange));
+  font-family: var(--font-mono), monospace;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.section-supporting-text {
+  margin-block-start: 10px;
+  line-height: 1.4;
 }
 
 /* ==========================================================================
@@ -2182,6 +2200,32 @@ html.lenis, html.lenis body {
     --home-section-padding-block: 30px;
     --home-section-gutter: 20px;
   }
+
+  .two26-about {
+    --about-padding: clamp(12px, 2.1svh, 24px);
+    --about-top-trim: clamp(0px, (100svh - 600px) * 0.15, 32px);
+    display: grid;
+    min-height: calc(100svh - var(--site-header-height) - var(--about-top-trim));
+    align-items: center;
+    padding-block: var(--about-padding) calc(var(--about-padding) + var(--about-top-trim));
+  }
+
+  .two26-about-statement {
+    margin-block: 1rem 1.5rem;
+  }
+
+  .two26-about-top-labels {
+    position: absolute;
+    inset: 0 0 auto;
+    margin: 0;
+    translate: 0 -84%;
+  }
+
+  .two26-about-statement [data-reveal-label='beginning'] {
+    position: absolute;
+    inset: auto 0 0 auto;
+    translate: 0 84%;
+  }
 }
 
 .home-page section {
@@ -2191,6 +2235,10 @@ html.lenis, html.lenis body {
 .home-page > .two26-hero {
   background-color: #f9e2e1;
   background-image: linear-gradient(to bottom, transparent calc(100% - 88px), var(--home-background));
+}
+
+.two26-hero-copy {
+  display: contents;
 }
 
 .two26-hero-loop {
@@ -2227,10 +2275,27 @@ html.lenis, html.lenis body {
   50% { transform: translateY(var(--side-loop-offset, -12px)) scale(1.024, 0.991); }
 }
 
-@media (max-width: 639px) {
-  .two26-hero-loop--left { left: -69px; }
-  .two26-hero-loop--right { right: -69px; }
-  .two26-hero-loop [data-hero-loop] { stroke-width: 15; }
+@media (width < 640px) {
+  .two26-hero-copy {
+    --hero-loop-width: clamp(112px, 23vw, 146px);
+    position: relative;
+    display: block;
+    width: 100%;
+    margin-top: 0.75rem;
+  }
+
+  .two26-hero-loop {
+    /* Align the curve’s first crossing of the screen edge with the copy. */
+    top: calc(var(--hero-loop-width) * -0.4);
+    width: var(--hero-loop-width);
+  }
+
+  .two26-hero-loop--left { left: calc(-1rem - var(--hero-loop-width) * 0.2); }
+  .two26-hero-loop--right { right: calc(-1rem - var(--hero-loop-width) * 0.2); }
+  .two26-hero-loop [data-hero-loop] {
+    stroke-width: 6px;
+    vector-effect: non-scaling-stroke;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2243,7 +2308,7 @@ html.lenis, html.lenis body {
 }
 
 .site-header {
-  height: 76px;
+  height: var(--site-header-height);
   border-bottom: 1px solid transparent;
   background: transparent;
   will-change: transform;
@@ -2251,16 +2316,16 @@ html.lenis, html.lenis body {
 }
 
 :where(main section[id], #free-audit) {
-  scroll-margin-top: 76px;
+  scroll-margin-top: var(--site-header-height);
 }
 
 .site-header[data-home='false'] {
-  background-color: #fcf7f3;
+  background-color: #f7e2d6;
 }
 
 .site-header[data-scrolled='true'] {
   border-color: rgb(255 255 255 / 45%);
-  background-color: rgb(255 252 249 / 52%);
+  background-color: rgb(247 226 214 / 52%);
   box-shadow: 0 2px 8px rgb(48 36 32 / 4%);
   -webkit-backdrop-filter: blur(7px);
   backdrop-filter: blur(7px);
@@ -2276,7 +2341,7 @@ html.lenis, html.lenis body {
 }
 
 .site-header-menu {
-  top: 76px;
+  top: var(--site-header-height);
 }
 
 @media (hover: hover) and (pointer: fine) {

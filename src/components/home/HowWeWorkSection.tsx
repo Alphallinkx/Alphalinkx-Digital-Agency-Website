@@ -473,16 +473,12 @@ export const HowWeWorkSection: React.FC = () => {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 sm:gap-8 mb-10 sm:mb-12 lg:mb-14">
           {/* LEFT SIDE: Section Eyebrow, Heading, and Single-Line Subtext */}
           <div className="flex flex-col items-start text-left max-w-2xl">
-            {/* Eyebrow: // HOW WE WORK */}
-            <div className="hww-eyebrow font-mono text-[11px] sm:text-[12px] font-semibold text-[#FF5400] uppercase tracking-[0.2em] mb-2 sm:mb-2.5 flex items-center gap-2">
-              <span className="font-bold">//</span>
-              <span className="text-[#555555]">HOW WE WORK</span>
-            </div>
+            <p className="section-eyebrow hww-eyebrow">How we work</p>
 
             {/* Heading: Four steps. One clear direction. */}
             <h2
               id="how-we-work-heading"
-              className="font-display font-extrabold text-3xl sm:text-4xl md:text-5xl lg:text-[54px] tracking-[-0.03em] leading-[1.08] text-[#000000]"
+              className="font-section-heading text-3xl sm:text-4xl md:text-5xl lg:text-[54px] text-[#000000]"
             >
               <span className="block overflow-hidden pb-1">
                 <span className="hww-heading-line hww-line-1 text-[#000000]">Four steps.</span>
@@ -495,7 +491,7 @@ export const HowWeWorkSection: React.FC = () => {
             </h2>
 
             {/* Supporting Text */}
-            <p className="hww-subtext font-sans text-[15px] sm:text-[16px] text-[#333333] leading-relaxed mt-2.5 whitespace-normal sm:whitespace-nowrap">
+            <p className="section-supporting-text hww-subtext text-[15px] sm:text-[16px] text-[#333333]">
               From understanding your business to building what comes next.
             </p>
           </div>

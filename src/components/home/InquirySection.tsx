@@ -216,9 +216,9 @@ export const InquirySection: React.FC = () => {
       <div id="free-audit" className="absolute -top-24 left-0 pointer-events-none" aria-hidden="true" />
 
       <header className={styles.header}>
-        <p className={styles.eyebrow}><span aria-hidden="true">// </span>Get a tailored strategy</p>
-        <h2 id="inquiry-heading">Let’s <span>link up.</span></h2>
-        <p className={styles.intro}>
+        <p className="section-eyebrow">Get a tailored strategy</p>
+        <h2 id="inquiry-heading" className="font-section-heading">Let’s <span>link up.</span></h2>
+        <p className={`section-supporting-text ${styles.intro}`}>
           Tell us what you’re working on, and we’ll put together a plan for your goals.
         </p>
       </header>

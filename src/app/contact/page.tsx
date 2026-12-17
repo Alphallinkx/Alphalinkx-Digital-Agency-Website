@@ -13,10 +13,8 @@ export default function ContactPage() {
     <div className="pt-32 pb-20 bg-[#060709] bg-tech-grid min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
         <div className="max-w-3xl">
-          <span className="font-mono text-[12px] font-medium tracking-[0.18em] text-[#FF5A1F] uppercase">
-            // 01 DIRECT SIGNAL
-          </span>
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-extrabold text-white tracking-[-0.03em] uppercase mt-3 leading-[1.02]">
+          <p className="section-eyebrow">Direct signal</p>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-extrabold text-white tracking-[-0.03em] uppercase leading-[1.02]">
             START YOUR PROJECT.
           </h1>
           <p className="font-sans text-[16px] sm:text-[17px] text-[#C2C2C2] mt-4 leading-[1.6]">

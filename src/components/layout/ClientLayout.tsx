@@ -10,7 +10,6 @@ import { ScrollProgressBar } from '../common/ScrollProgressBar';
 function ScrollController() {
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const finePointer = window.matchMedia('(any-pointer: fine)');
     let lenis: Lenis | null = null;
     let frame: number | null = null;
 
@@ -39,7 +38,7 @@ function ScrollController() {
     };
 
     const syncMotion = () => {
-      if (reducedMotion.matches || !finePointer.matches) {
+      if (reducedMotion.matches) {
         cancelFrame();
         lenis?.destroy();
         lenis = null;
@@ -52,18 +51,23 @@ function ScrollController() {
         easing: progress => 1 - (1 - progress) ** 3,
         smoothWheel: true,
         wheelMultiplier: 0.75,
-        syncTouch: false,
+        syncTouch: true,
         stopInertiaOnNavigate: true,
-        virtualScroll: ({ deltaY, event }) => {
-          if (!(event instanceof WheelEvent)) return true;
-          if (event.ctrlKey || event.shiftKey || event.defaultPrevented || !event.cancelable || deltaY === 0) return false;
+        virtualScroll: ({ deltaX, deltaY, event }) => {
+          if (event.defaultPrevented) return false;
           if (event.target instanceof Element && event.target.closest('textarea, select, [data-lenis-prevent], .site-header-menu')) return false;
 
-          // Clear queued travel in the old direction before applying a reversal.
-          if (lenis && (lenis.targetScroll - lenis.actualScroll) * deltaY < 0) {
-            stopMomentum();
+          if (event instanceof WheelEvent) {
+            if (event.ctrlKey || event.shiftKey || !event.cancelable || deltaY === 0) return false;
+            // Clear queued travel in the old direction before applying a reversal.
+            if (lenis && (lenis.targetScroll - lenis.actualScroll) * deltaY < 0) stopMomentum();
+          } else if (event instanceof TouchEvent) {
+            if (event.touches.length > 1 || Math.abs(deltaX) > Math.abs(deltaY)) return false;
+            if (event.type === 'touchmove' && !event.cancelable) return false;
+          } else {
+            return true;
           }
-          startFrames();
+          if (deltaY !== 0) startFrames();
           return true;
         },
       });
@@ -102,14 +106,12 @@ function ScrollController() {
     };
 
     syncMotion();
-    finePointer.addEventListener('change', syncMotion);
     reducedMotion.addEventListener('change', syncMotion);
     document.addEventListener('click', handleAnchorClick, { capture: true });
     document.addEventListener('pointerdown', stopMomentum, { passive: true });
     document.addEventListener('keydown', stopMomentum);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
-      finePointer.removeEventListener('change', syncMotion);
       reducedMotion.removeEventListener('change', syncMotion);
       document.removeEventListener('click', handleAnchorClick, { capture: true });
       document.removeEventListener('pointerdown', stopMomentum);

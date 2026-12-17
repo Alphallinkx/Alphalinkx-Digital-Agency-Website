@@ -55,7 +55,7 @@ export const Two26AboutPinned: React.FC = () => {
     const viewport = gsap.matchMedia();
     viewport.add('(prefers-reduced-motion: no-preference)', () => {
       const pinStart = () => {
-        const headerHeight = 76;
+        const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-header-height'));
         const topPadding = parseFloat(getComputedStyle(section).paddingTop);
         return gsap.utils.clamp(
           headerHeight - topPadding,
@@ -107,13 +107,13 @@ export const Two26AboutPinned: React.FC = () => {
     >
       <div className="relative z-10 w-full max-w-[1480px] mx-auto px-[var(--home-section-gutter,48px)] flex flex-col items-center text-center">
         {/* Eyebrow Label */}
-        <h2 className="font-mono text-[11px] sm:text-[13px] font-bold text-[#FF5400] uppercase tracking-[0.24em] mb-6 sm:mb-10">
+        <h2 className="section-eyebrow">
           A bit about us
         </h2>
 
         {/* Pinned Kinetic Statement */}
-        <div className="relative w-full">
-          <div className="mb-3 flex items-center justify-between gap-2 lg:mb-0">
+        <div className="two26-about-statement relative w-full md:mt-7">
+          <div className="two26-about-top-labels mb-3 flex items-center justify-between gap-2 lg:mb-0">
             <div
               data-reveal-label="creativity"
               className={`${LABEL_STYLE} bg-[#FF5400] text-white lg:-top-14 lg:left-0`}
@@ -131,7 +131,7 @@ export const Two26AboutPinned: React.FC = () => {
           <p
             ref={paraRef}
             aria-hidden="true"
-            className="font-display font-bold text-[clamp(25px,7.7vw,30px)] sm:text-[clamp(30px,6.6svh,42px)] md:text-[clamp(32px,7svh,49px)] lg:text-[clamp(46px,8.8svh,64px)] xl:text-[80px] leading-[1.08] tracking-[-0.03em] text-black"
+            className="font-display font-bold text-[clamp(28px,min(10.5vw,4.9svh),46px)] leading-[1.03] tracking-[-0.03em] text-black max-md:text-pretty md:text-[clamp(32px,7svh,49px)] md:leading-[1.08] lg:text-[clamp(46px,8.8svh,64px)] xl:text-[80px]"
           >
             {ABOUT_WORDS.map((word, idx) => (
               <React.Fragment key={idx}>

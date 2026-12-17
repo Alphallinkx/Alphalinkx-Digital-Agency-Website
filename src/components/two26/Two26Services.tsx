@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AppWindow, MapPin, Megaphone, ScanSearch, type LucideIcon } from 'lucide-react';
 import { createSvgPathProbe } from '@/lib/svgPathGeometry';
-import { interpolateRouteProgress, servicePathSegments } from './service-route';
+import { interpolateRouteProgress, servicePathSegments, snakeServicePathSegments } from './service-route';
 import styles from './two26-services.module.css';
 
 interface ServiceItem {
@@ -76,6 +76,7 @@ export function Two26Services() {
     const stops = journey.querySelectorAll<HTMLElement>('[data-service-stop]');
     const startRipple = startNode.querySelector('[data-service-ripple]');
     const compact = window.matchMedia('(max-width: 859px)');
+    const mobile = window.matchMedia('(width < 768px)');
     const pathProbe = createSvgPathProbe();
     let disposed = false;
     let resizeFrame = 0;
@@ -114,21 +115,26 @@ export function Two26Services() {
       const frame = svg.getBoundingClientRect();
       if (!frame.width || !frame.height) return;
 
-      const points = markers.map(marker => {
-        const markerBox = marker.getBoundingClientRect();
-        return {
-          x: markerBox.left - frame.left + markerBox.width / 2,
-          y: markerBox.top - frame.top + markerBox.height / 2,
-        };
-      });
       const { width, height } = frame;
+      const onPhone = mobile.matches;
+      const points = onPhone
+        ? Array.from(stops, (stop, index) => {
+          const box = stop.getBoundingClientRect();
+          return { x: width * (index % 2 === 0 ? .17 : .83), y: box.top - frame.top + box.height / 2 };
+        })
+        : markers.map(marker => {
+          const box = marker.getBoundingClientRect();
+          return { x: box.left - frame.left + box.width / 2, y: box.top - frame.top + box.height / 2 };
+        });
       const dotBox = dot.getBoundingClientRect();
       startY = dotBox.top - frame.top + dotBox.height / 2;
       endY = journey.getBoundingClientRect().bottom - frame.top - 22;
       markerPositions = points.map(({ y }) => y);
       const start = { x: dotBox.left - frame.left + dotBox.width / 2, y: startY };
       const end = { x: 0, y: endY };
-      const segments = servicePathSegments(points, start, end, width, compact.matches);
+      const segments = onPhone
+        ? snakeServicePathSegments(points, start, end, width)
+        : servicePathSegments(points, start, end, width, compact.matches);
       const path = segments.join(' ');
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       const geometry = pathProbe ?? track;
@@ -227,8 +233,8 @@ export function Two26Services() {
   return (
     <section ref={sectionRef} id="services" className={styles.section} aria-labelledby="services-title">
       <header className={styles.header}>
-        <p className={styles.eyebrow}>Our services</p>
-        <h2 id="services-title" className={styles.title}>
+        <p className="section-eyebrow">Our services</p>
+        <h2 id="services-title" className={`font-section-heading ${styles.title}`}>
           What we do best<span ref={dotRef} className={styles.titleDot} data-service-origin><span className="sr-only">.</span></span>
         </h2>
       </header>

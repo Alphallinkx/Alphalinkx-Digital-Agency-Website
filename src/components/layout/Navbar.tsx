@@ -225,7 +225,7 @@ export const Navbar: React.FC = () => {
           aria-label="Mobile navigation"
           className="site-header-menu fixed inset-0 z-40 flex flex-col justify-between gap-8 overflow-y-auto bg-[#f7ede7] px-6 pb-8 pt-6 sm:px-8 lg:hidden"
         >
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4 sm:gap-6">
             <span className="font-mono text-[12px] font-bold text-[#FF5400] tracking-[0.18em] uppercase">
               // ALPHALINKX MENU
             </span>
@@ -238,7 +238,7 @@ export const Navbar: React.FC = () => {
               Work
             </a>
 
-            <div className="flex flex-col gap-3 py-2 border-y border-[#DAD1CC]">
+            <div className="flex flex-col gap-1 border-y border-[#DAD1CC] py-2">
               <span className="font-mono text-[12px] font-medium text-[#555555] tracking-[0.18em] uppercase">
                 Services:
               </span>
@@ -247,7 +247,7 @@ export const Navbar: React.FC = () => {
                   key={cat.id}
                   href={`/services/${cat.slug}`}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="font-display text-xl text-[#000000] hover:text-[#FF5400] pl-3 flex items-center justify-between"
+                  className="flex min-h-11 items-center justify-between gap-3 pl-3 font-display text-lg leading-tight text-black hover:text-[#FF5400] sm:text-xl"
                 >
                   <span>{cat.name}</span>
                   <span className="font-mono text-[12px] font-bold text-[#FF5400] tracking-[0.18em]">{cat.number}</span>

@@ -12,14 +12,16 @@
 }
 .hj:not([data-ready]) .hj-stage { visibility: hidden; }
 .hj[data-ready] + .hj-poster { visibility: hidden; }
+
+/* Alphalinkx hero journey scene — pairs with heroJourneyEngine.js */
+.hj { position: relative; width: 100%; aspect-ratio: 1916 / 700; overflow: hidden; user-select: none; -webkit-user-select: none; }
+
 @container (width < 720px) {
   .hj { aspect-ratio: 1000 / 1260; }
   .hj-poster img { left: var(--compact-left); top: var(--compact-top); width: var(--compact-width); }
   .hj-poster [data-icon-entrance] { --entrance-x: var(--compact-entrance-x); --entrance-y: var(--compact-entrance-y); }
 }
 
-/* Alphalinkx hero journey scene — pairs with heroJourneyEngine.js */
-.hj { position: relative; width: 100%; aspect-ratio: 1916 / 700; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .hj-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .hj-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .hj-wires use { fill: none; stroke-linecap: round; }

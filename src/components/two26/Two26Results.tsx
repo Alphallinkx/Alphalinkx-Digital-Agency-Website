@@ -122,11 +122,11 @@ export function Two26Results() {
     <SectionEntrance id="results" className={styles.section} aria-labelledby="results-title">
       <div className={styles.inner}>
         <header className={styles.header} data-entrance="intro">
-          <p className={styles.eyebrow}><span aria-hidden="true">//</span> Our results</p>
-          <h2 id="results-title" className={styles.title}>
+          <p className="section-eyebrow">Our results</p>
+          <h2 id="results-title" className={`font-section-heading ${styles.title}`}>
             Results backed by <span className={styles.highlight}>real measurement.</span>
           </h2>
-          <p className={styles.subtitle}>
+          <p className={`section-supporting-text ${styles.subtitle}`}>
             Performance isn’t a guess. It’s tracked, tested, and proven across every project.
           </p>
         </header>

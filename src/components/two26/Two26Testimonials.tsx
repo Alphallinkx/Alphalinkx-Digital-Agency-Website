@@ -156,13 +156,13 @@ export function Two26Testimonials() {
 
         <div className={styles.content}>
           <header className={styles.intro} data-entrance="intro">
-            <p className={styles.eyebrow}><span aria-hidden="true">//</span> Client stories</p>
-            <h2 id="testimonials-title" className={styles.title}>
+            <p className="section-eyebrow">Client stories</p>
+            <h2 id="testimonials-title" className={`font-section-heading ${styles.title}`}>
               <span>Our clients</span>{' '}
               <span>don&apos;t just stay.</span>{' '}
               <em>They grow.</em>
             </h2>
-            <p className={styles.subtitle}>
+            <p className={`section-supporting-text ${styles.subtitle}`}>
               A closer look at the experience of working with us — from clear strategy and thoughtful design to
               seamless engineering that helps your business grow with confidence.
             </p>
