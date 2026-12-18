@@ -95,7 +95,6 @@
 }
 
 .carousel {
-  --review-progress: .05;
   width: 100%;
   border-radius: 12px;
 }
@@ -256,7 +255,7 @@
 }
 
 .segment::before,
-.segment::after {
+.segmentProgress {
   position: absolute;
   inset: calc(50% - 2px) 0 auto;
   height: 4px;
@@ -267,7 +266,7 @@
 
 .segment:hover::before { background: #ffe0d1; }
 .segment[aria-current]::before { background: #fff; }
-.segment[aria-current]::after { background: #321609; transform: scaleX(var(--review-progress)); transform-origin: left; }
+.segmentProgress { background: #321609; transform: scaleX(.05); transform-origin: left; }
 
 .transport { display: flex; gap: clamp(5px, .7vw, 10px); }
 
@@ -291,10 +290,13 @@
 
 @keyframes marquee-vertical { to { transform: translateY(-50%); } }
 @keyframes marquee-horizontal { to { transform: translateX(-50%); } }
+@keyframes review-progress { to { transform: scaleX(1); } }
 
 @media (prefers-reduced-motion: no-preference) {
   .ribbon { animation: marquee-vertical 30s linear infinite; }
   .ribbon[data-paused='true'] { animation-play-state: paused; }
+  .segmentProgress { animation: review-progress 6s linear both; pointer-events: none; }
+  .segments[data-paused='true'] .segmentProgress { animation-play-state: paused; }
   .card, .transport button { transition: background-color .3s, color .3s, border-color .3s; }
 }
 
@@ -309,6 +311,7 @@
   .inner { display: block; padding-block: 82px 24px; padding-inline: clamp(12px, 4vw, 22px); }
   .content { padding-inline-start: 0; gap: 22px; }
   .intro { padding-inline-start: 0; }
+  .title { font-size: 44px; }
   .marquee {
     inset: 20px 0 auto;
     width: auto;

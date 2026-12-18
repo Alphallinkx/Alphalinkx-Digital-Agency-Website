@@ -278,6 +278,7 @@
 }
 
 @media (width < 768px) {
+  .title { font-size: 44px; }
   .tiles { gap: 20px; }
 }
 
@@ -286,7 +287,6 @@
     grid-template: 'eyebrow' 'title' 'intro' 'audit' / 1fr;
     padding-inline: 0;
   }
-  .title { font-size: 34px; }
   .title br { display: none; }
   .auditLink { margin-top: 18px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }

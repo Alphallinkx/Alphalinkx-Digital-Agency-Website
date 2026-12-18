@@ -341,7 +341,6 @@ const PROCESS_STEPS: ProcessStep[] = [
  * 4. Inner content stagger starting 200ms after each card starts.
  * 5. Brief orange border glow as each card lands, fading over 800ms. Card 02 retains its default active glow.
  * 6. Smoothness rules: translate3d(), will-change removed after animationend, backface-visibility: hidden.
- * 7. Fallbacks: .hww-anim-ready ensures cards are visible if JS fails; 2.5s safety timeout.
  */
 export const HowWeWorkSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -353,98 +352,28 @@ export const HowWeWorkSection: React.FC = () => {
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
 
   useEffect(() => {
-    // 1. Mark ready for JS-driven hidden starting state
-    setIsAnimReady(true);
-
     const section = sectionRef.current;
     if (!section) return;
 
-    // Check reduced motion
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setIsInView(true);
       setIsSettled(true);
       return;
     }
 
-    let hasTriggered = false;
-    const triggerEntrance = () => {
-      if (hasTriggered) return;
-      hasTriggered = true;
-      setIsInView(true);
-
-      // Clean up observer and listeners once triggered (plays ONCE only)
-      if (observer) {
-        observer.disconnect();
+    let entered = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      section.toggleAttribute('data-ambient-paused', !entry.isIntersecting);
+      if (entry.isIntersecting && !entered) {
+        entered = true;
+        setIsInView(true);
       }
-      window.removeEventListener('scroll', handleScrollCheck);
-      window.removeEventListener('resize', handleScrollCheck);
-      if (onScreenSafetyTimeout) {
-        clearTimeout(onScreenSafetyTimeout);
-      }
-    };
+    });
 
-    // 2. IntersectionObserver: threshold 0.25, rootMargin "0px 0px -8% 0px"
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry && (entry.isIntersecting || entry.intersectionRatio >= 0.25)) {
-          triggerEntrance();
-        }
-      },
-      {
-        threshold: [0, 0.15, 0.25],
-        rootMargin: '0px 0px -8% 0px',
-      }
-    );
-
+    setIsAnimReady(true);
+    section.setAttribute('data-ambient-paused', '');
     observer.observe(section);
-
-    // 3. Robust scroll / Lenis check for smooth scroll arrival or pre-scrolled page refresh
-    const handleScrollCheck = () => {
-      if (hasTriggered || !sectionRef.current) return;
-      const rect = sectionRef.current.getBoundingClientRect();
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-      // Triggers when ~25% of section is inside viewport accounting for rootMargin
-      if (rect.top <= vh * 0.75 && rect.bottom >= 0) {
-        triggerEntrance();
-      }
-    };
-
-    window.addEventListener('scroll', handleScrollCheck, { passive: true });
-    window.addEventListener('resize', handleScrollCheck, { passive: true });
-
-    // Initial check in case user refreshed directly at #process
-    handleScrollCheck();
-
-    // 4. Fallback: if observer hasn't fired after 2.5s WHILE the section is on screen, force in-view
-    let onScreenSafetyTimeout: ReturnType<typeof setTimeout> | null = null;
-    const checkSafetyLoop = setInterval(() => {
-      if (hasTriggered || !sectionRef.current) {
-        clearInterval(checkSafetyLoop);
-        return;
-      }
-      const rect = sectionRef.current.getBoundingClientRect();
-      const vh = window.innerHeight || document.documentElement.clientHeight;
-      const isOnScreen = rect.top < vh && rect.bottom > 0;
-
-      if (isOnScreen && !onScreenSafetyTimeout) {
-        onScreenSafetyTimeout = setTimeout(() => {
-          if (!hasTriggered) {
-            triggerEntrance();
-          }
-        }, 2500);
-      }
-    }, 400);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', handleScrollCheck);
-      window.removeEventListener('resize', handleScrollCheck);
-      clearInterval(checkSafetyLoop);
-      if (onScreenSafetyTimeout) {
-        clearTimeout(onScreenSafetyTimeout);
-      }
-    };
+    return () => observer.disconnect();
   }, []);
 
   // Settle animation and release will-change ~2600ms after in-view (synced with Card 04 wave landing)
@@ -462,7 +391,7 @@ export const HowWeWorkSection: React.FC = () => {
       ref={sectionRef}
       id="process"
       aria-labelledby="how-we-work-heading"
-      className={`hww-section relative w-full bg-[#F8EEE8] py-20 overflow-x-clip selection:bg-[#FF5400] selection:text-white border-b border-[#DAD1CC] ${
+      className={`hww-section relative w-full scroll-mt-[var(--site-header-height)] bg-[#F8EEE8] py-20 overflow-x-clip selection:bg-[#FF5400] selection:text-white border-b border-[#DAD1CC] ${
         isAnimReady ? 'hww-anim-ready' : ''
       } ${isInView ? 'hww-in-view' : ''} ${isSettled ? 'hww-settled' : ''}`}
     >

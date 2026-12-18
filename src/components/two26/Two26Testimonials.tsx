@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { motion, useInView } from 'motion/react';
 import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react';
 import { Two26Button } from '../common/Two26Button';
@@ -58,11 +58,10 @@ const SLOTS = [
   { x: '24%', y: '-12%', rotate: 9, scale: .94, opacity: 0 },
 ];
 
-const INTERVAL = 6000;
 const pad = (number: number) => String(number).padStart(2, '0');
 
 export function Two26Testimonials() {
-  const [index, setIndex] = useState(0);
+  const [{ index, cycle }, setSelection] = useState({ index: 0, cycle: 0 });
   const [manualPause, setManualPause] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -70,10 +69,7 @@ export function Two26Testimonials() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
-  const segmentsRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const elapsed = useRef(0);
-  const activeIndex = useRef(0);
   const visible = useInView(panelRef, { amount: 0.12 });
   const paused = manualPause || hovered || focused || !visible || tabHidden || reducedMotion;
 
@@ -91,43 +87,19 @@ export function Two26Testimonials() {
     };
   }, []);
 
-  const selectReview = useCallback((target: number, announce = false) => {
+  const selectReview = (target: number, announce = false) => {
     const next = (target + REVIEWS.length) % REVIEWS.length;
-    elapsed.current = 0;
-    activeIndex.current = next;
-    segmentsRef.current?.style.setProperty('--review-progress', '.05');
-    setIndex(next);
+    setSelection(current => ({ index: next, cycle: current.cycle + 1 }));
     if (announce) {
       const { quote, detail } = REVIEWS[next];
       setAnnouncement(`Review ${next + 1} of ${REVIEWS.length}. ${quote} ${detail} Illustrative review.`);
     }
-  }, []);
-
-  useEffect(() => {
-    const segments = segmentsRef.current;
-    if (paused || !segments) return;
-
-    let previousTime = performance.now();
-    let frame: number;
-    const tick = (now: number) => {
-      elapsed.current += Math.max(0, Math.min(now - previousTime, 100));
-      previousTime = now;
-
-      if (elapsed.current >= INTERVAL) {
-        selectReview(activeIndex.current + 1);
-      } else {
-        segments.style.setProperty('--review-progress', String(Math.max(.05, elapsed.current / INTERVAL)));
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [paused, selectReview]);
+  };
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    selectReview(activeIndex.current + (event.key === 'ArrowRight' ? 1 : -1), true);
+    selectReview(index + (event.key === 'ArrowRight' ? 1 : -1), true);
   };
 
   const endSwipe = (event: PointerEvent) => {
@@ -137,7 +109,7 @@ export function Two26Testimonials() {
     const x = event.clientX - start.x;
     const y = event.clientY - start.y;
     if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y)) {
-      selectReview(activeIndex.current + (x < 0 ? 1 : -1), true);
+      selectReview(index + (x < 0 ? 1 : -1), true);
     }
   };
 
@@ -235,7 +207,7 @@ export function Two26Testimonials() {
 
             <div className={styles.controls}>
               <span className={styles.counter} aria-hidden="true">{pad(index + 1)} / {pad(REVIEWS.length)}</span>
-              <div ref={segmentsRef} className={styles.segments} role="group" aria-label="Choose a review">
+              <div className={styles.segments} data-paused={paused} role="group" aria-label="Choose a review">
                 {REVIEWS.map(({ category }, reviewIndex) => (
                   <button
                     key={category}
@@ -244,7 +216,16 @@ export function Two26Testimonials() {
                     aria-current={index === reviewIndex ? 'true' : undefined}
                     aria-label={`Show review ${reviewIndex + 1}: ${category}`}
                     onClick={() => selectReview(reviewIndex, true)}
-                  />
+                  >
+                    {index === reviewIndex && (
+                      <span
+                        key={cycle}
+                        className={styles.segmentProgress}
+                        aria-hidden="true"
+                        onAnimationEnd={() => selectReview(index + 1)}
+                      />
+                    )}
+                  </button>
                 ))}
               </div>
               <div className={styles.transport}>

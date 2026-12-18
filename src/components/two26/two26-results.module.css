@@ -181,6 +181,8 @@
 }
 
 @media (width < 768px) {
+  .title { font-size: 37px; }
+
   .grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
@@ -190,6 +192,6 @@
   .card { padding: 21px clamp(22px, 7.7vw, 30px) 23px; }
   .number { font-size: clamp(2.5rem, 13vw, 3.2rem); }
   .icon { width: clamp(54px, 17vw, 68px); }
-  .label { padding-block: 17px 14px; font-size: 1.0625rem; }
+  .label { padding-block: 17px 14px; font-size: 22px; letter-spacing: .02em; }
   .description { padding-top: 14px; font-size: 1rem; }
 }

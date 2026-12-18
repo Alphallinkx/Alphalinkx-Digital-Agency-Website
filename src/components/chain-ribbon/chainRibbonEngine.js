@@ -4,12 +4,6 @@
    After the entrance, the SVG band stays static while cached sprites follow the path. */
 import { GRAIN_TEXTURE } from '../../lib/noiseTexture';
 
-const defaultItems = [
-  ['Technical SEO', 'seo'], ['Answer engines · AEO', 'aeo'], ['AI search · GEO', 'geo'],
-  ['Google Business Profile', 'gbp'], ['Websites that convert', 'web'], ['Google Ads', 'ads'],
-  ['AI automation', 'ai'], ['Social media', 'social'], ['Local rankings', 'rank'],
-];
-
 const ICONS = {
   seo: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="M8 12.5v-2M10.5 12.5v-4M13 12.5v-3"/>',
   aeo: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
@@ -32,10 +26,8 @@ function loadIcon(markup) {
   return image;
 }
 
-/** @param {HTMLElement} root @param {{items?: string[][], speed?: number}} opts */
-function initChainRibbon(root, opts = {}) {
-  const items = opts.items || defaultItems;
-  const speed = opts.speed ?? 64;
+/** @param {HTMLElement} root @param {{items: string[][], speed?: number}} opts */
+function initChainRibbon(root, { items, speed = 64 }) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const uid = 'cr' + Math.random().toString(36).slice(2, 7);
 
@@ -82,7 +74,7 @@ function initChainRibbon(root, opts = {}) {
     return [a.x + (b.x - a.x) * fraction, a.y + (b.y - a.y) * fraction];
   }
 
-  function makeChip(label, icon, scale, fontFamily, arch) {
+  function makeChip(label, icon, scale, fontFamily, crestDistance) {
     const size = Math.max(13.5, chip * .38);
     const radius = chip * .34;
     const lead = radius + chip * .24;
@@ -92,7 +84,15 @@ function initChainRibbon(root, opts = {}) {
     const textWidth = measure.measureText(label).width;
     const span = lead + textWidth + trail - chip / 2;
     const inset = (chip + band * .04) / 2 + 1;
-    const bend = Math.min(chip * .11, 2 * arch * (span / width) ** 2);
+    // Fit the shell to the ribbon near the crest, where the mobile curve is most visible.
+    const halfSpan = Math.min(span / 2, crestDistance, length - crestDistance);
+    const [startX, startY] = sample(crestDistance - halfSpan);
+    const [endX, endY] = sample(crestDistance + halfSpan);
+    const [crestX, crestY] = sample(crestDistance);
+    const chordAngle = Math.atan2(endY - startY, endX - startX);
+    const curveDepth = ((startY + endY) / 2 - crestY) * Math.cos(chordAngle) -
+      ((startX + endX) / 2 - crestX) * Math.sin(chordAngle);
+    const bend = Math.max(0, Math.min(chip * .35, curveDepth));
     const sprite = document.createElement('canvas');
     sprite.width = Math.ceil((span + inset * 2) * scale);
     sprite.height = Math.ceil((inset * 2 + chip * .3 + bend) * scale);
@@ -133,7 +133,9 @@ function initChainRibbon(root, opts = {}) {
 
     brush.fillStyle = '#1c1412';
     brush.font = font;
-    brush.fillText(label, inset + lead, center + size * .35 - bend * .6);
+    const textCenter = (lead + textWidth / 2) / span;
+    const textLift = 4 * bend * textCenter * (1 - textCenter);
+    brush.fillText(label, inset + lead, center + size * .35 - textLift);
 
     sprite.style.transformOrigin = `${inset}px ${center}px`;
     return { sprite, inset, center, span };
@@ -143,9 +145,10 @@ function initChainRibbon(root, opts = {}) {
     width = root.clientWidth || 1;
     // Match the reserved dimensions in chain-ribbon.css.
     band = Math.max(56, Math.min(84, width * .14), Math.min(152, width * .08));
+    const strokeWidth = band + parseFloat(getComputedStyle(root).getPropertyValue('--cr-band-extra'));
     const arch = Math.max(width * .148, Math.min(band * 1.85, width * .4 - 192));
-    const top = Math.max(0, band / 2 + 2 - .214 * arch);
-    const height = arch * 1.05 + band * .72 + top;
+    const top = Math.max(0, strokeWidth / 2 + 2 - .214 * arch);
+    const height = arch * 1.05 + strokeWidth * .72 + top;
     chip = width < 640 ? 34 : Math.max(40, Math.min(60, band * .44));
     const y = value => value * arch + top;
     // Ease the lift on the left into the crest along one continuous curve.
@@ -155,7 +158,7 @@ function initChainRibbon(root, opts = {}) {
     back.style.height = motion.style.height = `${height}px`;
     for (const layer of [face, grain]) {
       layer.setAttribute('d', path);
-      layer.style.strokeWidth = band;
+      layer.style.strokeWidth = strokeWidth;
     }
     const [cableShadow, cableFace] = cable.children;
     cableShadow.setAttribute('d', path);
@@ -172,10 +175,12 @@ function initChainRibbon(root, opts = {}) {
       (_, index) => face.getPointAtLength(Math.min(length, index * sampleStep)));
     left = points.findIndex(point => point.x >= 0) * sampleStep;
     right = points.findIndex(point => point.x >= width) * sampleStep;
+    const crestIndex = points.reduce((lowest, point, index) => point.y < points[lowest].y ? index : lowest, 0);
+    const crestDistance = crestIndex * sampleStep;
 
     period = 0;
     const pattern = items.map(([label, key]) => {
-      const art = makeChip(label, icons.get(key), scale, fontFamily, arch);
+      const art = makeChip(label, icons.get(key), scale, fontFamily, crestDistance);
       const start = period;
       const gap = chip * 1.95;
       period += art.span + gap;
@@ -368,4 +373,4 @@ function initChainRibbon(root, opts = {}) {
   };
 }
 
-export { defaultItems, initChainRibbon };
+export { initChainRibbon };

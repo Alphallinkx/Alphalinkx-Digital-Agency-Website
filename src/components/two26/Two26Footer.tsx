@@ -1,16 +1,12 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { easeInOut, scroll } from 'motion';
-import { useInView } from 'motion/react';
 import { ArrowRight, ArrowUp, Instagram, Linkedin, Mail, MessageCircle, Youtube } from 'lucide-react';
 import { BRAND } from '../../content/siteContent';
 import styles from './two26-footer.module.css';
-
-const FooterWave = dynamic(() => import('../home/WhyChooseWaveBackground'), { ssr: false });
 
 const linkGroups = [
   {
@@ -51,7 +47,75 @@ const linkGroups = [
 export function Two26Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
-  const prepareWave = useInView(footerRef, { once: true, margin: '0px 0px 1200px 0px' });
+  const waveRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = waveRef.current;
+    if (!canvas || !('IntersectionObserver' in window)) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let wave: ReturnType<typeof import('./footerWave').createFooterWave>;
+    let visible = false;
+    let disposed = false;
+    let contextLost = false;
+    let available = true;
+
+    const canPlay = () => available && visible && !disposed && !document.hidden && !reducedMotion.matches && !contextLost;
+    const syncPlayback = async () => {
+      if (!canPlay()) {
+        wave?.setPlaying(false);
+        return;
+      }
+
+      if (!wave) {
+        const module = await import('./footerWave').catch(() => null);
+        if (!canPlay()) return;
+        wave ??= module?.createFooterWave(canvas);
+        if (!wave) {
+          available = false;
+          return;
+        }
+      }
+
+      wave.resize();
+      wave.setPlaying(true);
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      void syncPlayback();
+    });
+    const resize = new ResizeObserver(() => {
+      if (canPlay()) wave?.resize();
+    });
+    const loseContext = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      wave?.dispose();
+      wave = undefined;
+    };
+    const restoreContext = () => {
+      contextLost = false;
+      void syncPlayback();
+    };
+
+    observer.observe(canvas);
+    resize.observe(canvas);
+    reducedMotion.addEventListener('change', syncPlayback);
+    document.addEventListener('visibilitychange', syncPlayback);
+    canvas.addEventListener('webglcontextlost', loseContext);
+    canvas.addEventListener('webglcontextrestored', restoreContext);
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      resize.disconnect();
+      reducedMotion.removeEventListener('change', syncPlayback);
+      document.removeEventListener('visibilitychange', syncPlayback);
+      canvas.removeEventListener('webglcontextlost', loseContext);
+      canvas.removeEventListener('webglcontextrestored', restoreContext);
+      wave?.dispose();
+    };
+  }, []);
 
   useEffect(() => {
     if (CSS.supports('animation-timeline', '--footer-entrance') &&
@@ -69,7 +133,7 @@ export function Two26Footer() {
         return;
       }
 
-      unsubscribe = scroll(progress => {
+      unsubscribe = scroll((progress: number) => {
         const eased = easeInOut(Math.min(1, Math.max(0, (progress - 0.4) / 0.6)));
         wordmark.style.transform = `translateY(${40 * (1 - eased)}px) scaleY(${0.85 + 0.15 * eased})`;
       }, { target: footer, offset: ['start end', 'end end'] });
@@ -90,11 +154,10 @@ export function Two26Footer() {
   return (
     <footer ref={footerRef} className={styles.footer}>
       <div className={styles.surface}>
-        {prepareWave && (
-          <div className={styles.wave}>
-            <FooterWave palette="orange" opacity={0.9} />
-          </div>
-        )}
+        <div className={styles.wave} aria-hidden="true">
+          <canvas ref={waveRef} />
+          <Image src="/assets/footer-wave.webp" alt="" fill sizes="100vw" />
+        </div>
         <div className={styles.columns}>
           <div className={styles.brand}>
             <Link href="/" className={styles.logo} aria-label="Alphalinkx home">

@@ -10,9 +10,14 @@
 /* Reserve the ribbon's height while the engine initializes. */
 .cr-viewport {
   --cr-band: clamp(56px, max(min(84px, 14cqw), 8cqw), 152px);
+  --cr-band-extra: 0px;
+  --cr-stroke: calc(var(--cr-band) + var(--cr-band-extra));
   --cr-arch: max(14.8cqw, min(calc(var(--cr-band) * 1.85), calc(40cqw - 192px)));
-  --cr-top: max(0px, calc(var(--cr-band) * .5 + 2px - var(--cr-arch) * .214));
-  min-height: calc(var(--cr-arch) * 1.05 + var(--cr-band) * .72 + var(--cr-top));
+  --cr-top: max(0px, calc(var(--cr-stroke) * .5 + 2px - var(--cr-arch) * .214));
+  min-height: calc(var(--cr-arch) * 1.05 + var(--cr-stroke) * .72 + var(--cr-top));
+}
+@media (width < 640px) {
+  .cr-viewport { --cr-band-extra: 8px; }
 }
 .cr-back { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; transform: translateZ(0); }
 .cr-motion { position: relative; display: block; width: 100%; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; }

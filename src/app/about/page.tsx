@@ -1,14 +1,7 @@
-'use client';
-
-import React, { useEffect } from 'react';
 import { HowWeWorkSection } from '@/components/home/HowWeWorkSection';
 import { BrandButton } from '@/components/common/BrandButton';
 
 export default function AboutPage() {
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
   const values = [
     {
       title: 'Obsessive Craftsmanship',

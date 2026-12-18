@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, type CSSProperties } from 'react';
 import { preload } from 'react-dom';
 import gsap from 'gsap';
-import { initHeroJourney } from './heroJourneyEngine';
 import { LAYOUTS, SIZE } from './heroJourneyLayout';
 import './hero-journey.css';
 
@@ -34,9 +33,11 @@ export default function HeroJourney() {
   preload(`${assets}/seo.webp`, { as: 'image', fetchPriority: 'high' });
 
   useEffect(() => {
-    if (!root.current || !poster.current) return;
+    const scene = root.current;
+    if (!scene || !poster.current) return;
 
     let disposed = false;
+    let disposeJourney: (() => void) | undefined;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const animations = new Set<gsap.core.Tween>();
     const icons = Array.from(poster.current.querySelectorAll<HTMLImageElement>('[data-icon-entrance]'));
@@ -68,10 +69,14 @@ export default function HeroJourney() {
       if (motion.matches) animations.forEach((animation) => animation.totalProgress(1));
     };
     motion.addEventListener('change', syncMotionPreference);
-    const disposeJourney = initHeroJourney(root.current, { gsap, assets, id, entrance });
+    void Promise.all([import('./heroJourneyEngine'), entrance]).then(([{ initHeroJourney }]) => {
+      if (!disposed) disposeJourney = initHeroJourney(scene, { gsap, assets, id });
+    }).catch(() => {
+      // The poster stays visible when the interactive scene cannot load.
+    });
     return () => {
       disposed = true;
-      disposeJourney();
+      disposeJourney?.();
       motion.removeEventListener('change', syncMotionPreference);
       animations.forEach((animation) => animation.kill());
     };

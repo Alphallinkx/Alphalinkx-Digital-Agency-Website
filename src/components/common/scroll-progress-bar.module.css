@@ -1,0 +1,14 @@
+.fill {
+  transform: scaleX(0);
+}
+
+@supports (animation-timeline: scroll(root block)) {
+  .fill {
+    animation: fill-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes fill-progress {
+  to { transform: scaleX(1); }
+}

@@ -14,7 +14,9 @@ npm run db:seed -- --services-only
 npm run dev
 ```
 
-The site runs at [http://127.0.0.1:3000](http://127.0.0.1:3000). The optional full `npm run db:seed` command adds demonstration portfolio items, testimonials, and inquiries for local development.
+Open [http://localhost:3000](http://localhost:3000) on the machine running the server. On another device connected to the same network, open the Network URL printed by `npm run dev`. If the machine has several network adapters and you use a different LAN IPv4 address, set `DEV_LAN_HOST` to that address to allow Next.js development assets. To preview the optimized production build with the same access, run `npm run build` followed by `npm run start:lan`.
+
+The optional full `npm run db:seed` command adds demonstration portfolio items, testimonials, and inquiries for local development.
 
 To use `/admin`, generate a random `JWT_SECRET` with `openssl rand -hex 32` and put it in `.env`. Supply your admin credentials through the environment for `npm run db:admin` using `ADMIN_EMAIL` and `ADMIN_PASSWORD`. The command creates the account or rotates the password for an existing account with that email. Use a unique password of at least 16 characters and at most 72 UTF-8 bytes. Rotating the password invalidates existing sessions for the account.
 

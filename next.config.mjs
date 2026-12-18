@@ -14,10 +14,9 @@ const serviceAliases = {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  allowedDevOrigins: process.env.DEV_LAN_HOST ? [process.env.DEV_LAN_HOST] : ['192.168.1.16'],
+  allowedDevOrigins: process.env.DEV_LAN_HOST ? [process.env.DEV_LAN_HOST] : [],
   poweredByHeader: false,
   outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)),
-  transpilePackages: ['three', '@react-three/fiber', '@react-three/drei', 'lucide-react', 'motion'],
   serverExternalPackages: ['@prisma/adapter-better-sqlite3', 'better-sqlite3'],
   async redirects() {
     return Object.entries(serviceAliases).map(([alias, slug]) => ({
@@ -46,13 +45,6 @@ const nextConfig = {
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
     ];
-  },
-  webpack(config) {
-    config.module.rules.push({
-      test: /\.(glsl|vs|fs|vert|frag)$/,
-      type: 'asset/source',
-    });
-    return config;
   },
 };
 

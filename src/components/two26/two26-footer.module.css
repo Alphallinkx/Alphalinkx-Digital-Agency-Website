@@ -24,17 +24,36 @@
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: linear-gradient(to bottom, var(--brand-orange), transparent 29%, transparent 92%, var(--brand-orange));
+  background: linear-gradient(to bottom, var(--brand-orange), #ff54008f 35%, transparent 64%, transparent 92%, var(--brand-orange));
   content: '';
 }
 
 .wave canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   opacity: 0;
-  transition: opacity 240ms ease-out;
 }
 
-.wave canvas[data-wave-ready] {
-  opacity: 1;
+.wave img {
+  object-fit: cover;
+  object-position: center bottom;
+  opacity: .74;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wave :is(canvas, img) {
+    transition: opacity 300ms ease-out;
+  }
+
+  .wave canvas[data-wave-ready] {
+    opacity: 1;
+  }
+
+  .wave canvas[data-wave-ready] + img {
+    opacity: 0;
+  }
 }
 
 .columns,
@@ -312,6 +331,14 @@
 }
 
 @media (max-width: 680px) {
+  .wave {
+    height: clamp(23.5rem, 68vw, 27rem);
+  }
+
+  .wave::after {
+    background: linear-gradient(to bottom, var(--brand-orange), #ff540099 28%, #ff54004d 52%, transparent 74%, transparent 92%, var(--brand-orange));
+  }
+
   .columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding-block: 2.5rem 2rem;
@@ -332,10 +359,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wave canvas {
-    transition: none;
-  }
-
   .wordmarkMotion {
     transform: none !important;
   }

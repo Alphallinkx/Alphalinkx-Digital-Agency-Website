@@ -1,17 +1,20 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
-import { GrainOverlay } from '../common/GrainOverlay';
 import { ScrollProgressBar } from '../common/ScrollProgressBar';
 
 function ScrollController() {
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = window.matchMedia('(any-pointer: fine)');
     let lenis: Lenis | null = null;
     let frame: number | null = null;
+    let disposed = false;
+
+    const needsLenis = () => !disposed && !reducedMotion.matches && finePointer.matches;
 
     const cancelFrame = () => {
       if (frame !== null) cancelAnimationFrame(frame);
@@ -37,8 +40,8 @@ function ScrollController() {
       lenis.scrollTo(lenis.actualScroll, { immediate: true });
     };
 
-    const syncMotion = () => {
-      if (reducedMotion.matches) {
+    const syncMotion = async () => {
+      if (!needsLenis()) {
         cancelFrame();
         lenis?.destroy();
         lenis = null;
@@ -46,28 +49,23 @@ function ScrollController() {
       }
       if (lenis) return;
 
-      lenis = new Lenis({
+      const { default: LenisController } = await import('lenis').catch(() => ({ default: null }));
+      if (!LenisController || lenis || !needsLenis()) return;
+
+      lenis = new LenisController({
         duration: 1.55,
         easing: progress => 1 - (1 - progress) ** 3,
         smoothWheel: true,
         wheelMultiplier: 0.75,
-        syncTouch: true,
         stopInertiaOnNavigate: true,
-        virtualScroll: ({ deltaX, deltaY, event }) => {
+        virtualScroll: ({ deltaY, event }) => {
+          if (!(event instanceof WheelEvent)) return false;
           if (event.defaultPrevented) return false;
           if (event.target instanceof Element && event.target.closest('textarea, select, [data-lenis-prevent], .site-header-menu')) return false;
-
-          if (event instanceof WheelEvent) {
-            if (event.ctrlKey || event.shiftKey || !event.cancelable || deltaY === 0) return false;
-            // Clear queued travel in the old direction before applying a reversal.
-            if (lenis && (lenis.targetScroll - lenis.actualScroll) * deltaY < 0) stopMomentum();
-          } else if (event instanceof TouchEvent) {
-            if (event.touches.length > 1 || Math.abs(deltaX) > Math.abs(deltaY)) return false;
-            if (event.type === 'touchmove' && !event.cancelable) return false;
-          } else {
-            return true;
-          }
-          if (deltaY !== 0) startFrames();
+          if (event.ctrlKey || event.shiftKey || !event.cancelable || deltaY === 0) return false;
+          // Clear queued travel in the old direction before applying a reversal.
+          if (lenis && (lenis.targetScroll - lenis.actualScroll) * deltaY < 0) stopMomentum();
+          startFrames();
           return true;
         },
       });
@@ -107,12 +105,15 @@ function ScrollController() {
 
     syncMotion();
     reducedMotion.addEventListener('change', syncMotion);
+    finePointer.addEventListener('change', syncMotion);
     document.addEventListener('click', handleAnchorClick, { capture: true });
     document.addEventListener('pointerdown', stopMomentum, { passive: true });
     document.addEventListener('keydown', stopMomentum);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
+      disposed = true;
       reducedMotion.removeEventListener('change', syncMotion);
+      finePointer.removeEventListener('change', syncMotion);
       document.removeEventListener('click', handleAnchorClick, { capture: true });
       document.removeEventListener('pointerdown', stopMomentum);
       document.removeEventListener('keydown', stopMomentum);
@@ -129,7 +130,6 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <ScrollController />
-      <GrainOverlay />
       <ScrollProgressBar />
 
       <div className="flex flex-col min-h-screen bg-[#F8EEE8] text-[#000000] antialiased selection:bg-[#FF5400] selection:text-white">

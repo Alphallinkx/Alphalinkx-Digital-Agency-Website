@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { defaultItems, initChainRibbon } from "./chainRibbonEngine";
 import "./chain-ribbon.css";
 
 type Icon = "seo" | "aeo" | "geo" | "gbp" | "web" | "ads" | "ai" | "social" | "rank";
+const defaultItems: [string, Icon][] = [
+  ["Technical SEO", "seo"], ["Answer engines · AEO", "aeo"], ["AI search · GEO", "geo"],
+  ["Google Business Profile", "gbp"], ["Websites that convert", "web"], ["Google Ads", "ads"],
+  ["AI automation", "ai"], ["Social media", "social"], ["Local rankings", "rank"],
+];
 
 type Props = {
   /** Chips on the chain: [label, icon] */
@@ -19,8 +23,27 @@ export default function ServiceChainRibbon({ items, speed, className = "" }: Pro
   const serviceItems = items?.length ? items : defaultItems;
 
   useEffect(() => {
-    if (!ref.current) return;
-    return initChainRibbon(ref.current, { items: serviceItems, speed });
+    const viewport = ref.current;
+    if (!viewport) return;
+
+    let disposed = false;
+    let cleanUp: (() => void) | undefined;
+    const nearby = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      nearby.disconnect();
+      void import('./chainRibbonEngine').then(({ initChainRibbon }) => {
+        if (!disposed) cleanUp = initChainRibbon(viewport, { items: serviceItems, speed });
+      }, () => {
+        // The service list remains available if the decorative ribbon cannot load.
+      });
+    }, { rootMargin: '500px 0px' });
+    nearby.observe(viewport);
+
+    return () => {
+      disposed = true;
+      nearby.disconnect();
+      cleanUp?.();
+    };
   }, [serviceItems, speed]);
 
   return (

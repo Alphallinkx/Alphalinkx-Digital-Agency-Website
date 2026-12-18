@@ -1,11 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import styles from './scroll-progress-bar.module.css';
 
 export const ScrollProgressBar: React.FC = () => {
   const fillRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (CSS.supports('animation-timeline', 'scroll(root block)')) return;
+
     const fill = fillRef.current;
     if (!fill) return;
 
@@ -47,8 +50,7 @@ export const ScrollProgressBar: React.FC = () => {
     >
       <div
         ref={fillRef}
-        className="h-full bg-gradient-to-r from-[#FF5A1F] via-[#FF8A3D] to-[#FFA768] transition-transform duration-75 ease-out origin-left shadow-[0_0_12px_rgba(255,90,31,0.8)]"
-        style={{ transform: 'scaleX(0)' }}
+        className={`${styles.fill} h-full bg-gradient-to-r from-[#FF5A1F] via-[#FF8A3D] to-[#FFA768] origin-left shadow-[0_0_12px_rgba(255,90,31,0.8)]`}
       />
     </div>
   );

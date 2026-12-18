@@ -6,9 +6,9 @@ import { createSvgPathProbe } from '../../lib/svgPathGeometry';
    Loop: a signal leaves Website → SEO → your shop → Ads → AI → Booked Call, each piece reacts as it arrives. */
 /**
  * @param {HTMLElement} root
- * @param {{ gsap: typeof import('gsap').default, assets: string, id: string, entrance: Promise<unknown> }} options
+ * @param {{ gsap: typeof import('gsap').default, assets: string, id: string }} options
  */
-function initHeroJourney(root, { gsap, assets, id, entrance }) {
+function initHeroJourney(root, { gsap, assets, id }) {
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   const glowId = `${id}-glow`;
   const nodeId = `${id}-node`;
@@ -290,7 +290,7 @@ function initHeroJourney(root, { gsap, assets, id, entrance }) {
 
   layout();
   syncPreference();
-  Promise.allSettled([...imageDecodes, entrance]).then(() => {
+  Promise.allSettled(imageDecodes).then(() => {
     if (disposed) return;
     imagesReady = true;
     root.dataset.ready = 'true';

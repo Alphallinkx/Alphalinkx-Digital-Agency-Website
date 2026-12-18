@@ -292,7 +292,7 @@
 
 @media (width < 768px) {
   .layout { gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
-  .heading { font-size: clamp(2rem, 8.5vw, 3.25rem); }
+  .heading { font-size: 44px; }
   .artwork { width: min(76%, 18rem); }
   .question { min-height: 3.25rem; padding-inline: 1rem; }
   .panel { --answer-bottom: 0.85rem; }
