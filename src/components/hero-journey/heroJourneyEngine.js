@@ -77,6 +77,9 @@ function initHeroJourney(root, { gsap, assets, id }) {
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   const PH = { website: 0, seo: 1.3, center: 2.1, ads: 2.9, ai: 3.8, booked: 4.6, n1: 0.7, n2: 1.9, n4: 3.3 };
   let L = LAYOUTS.wide;
+  const reveal = KEYS.map(() => 0);
+  let arrivals;
+  let introFinished = false;
   let tl, introTl;
   let elapsed = 0;
   let reduce = motionPreference.matches;
@@ -92,6 +95,7 @@ function initHeroJourney(root, { gsap, assets, id }) {
     const W = root.clientWidth;
     const previous = L;
     L = W < 720 ? LAYOUTS.compact : LAYOUTS.wide;
+    arrivals = [L.wires[0].p[0][0], ...L.wires.map((wire) => wire.to)];
     const s = Math.min(W / L.w, L === LAYOUTS.wide ? 1 : 1.2);
     Object.assign(stage.style, { width: L.w + 'px', height: L.h + 'px', transform: `translateX(${(W - L.w * s) / 2}px) scale(${s})` });
     root.style.height = L.h * s + 'px';
@@ -123,6 +127,10 @@ function initHeroJourney(root, { gsap, assets, id }) {
   function offsets(t) {
     const f = reduce ? 0 : 1, m = reduce ? { x: 0, y: 0 } : mouse, o = {};
     for (const k of KEYS) {
+      if (k === 'center' && !tl) {
+        o[k] = [0, 0];
+        continue;
+      }
       const d = L.depth[k], amp = k === 'center' ? 3 : 8;
       o[k] = [m.x * 22 * d, Math.sin(t * (0.9 + d * 0.3) + PH[k]) * amp * f + m.y * 12 * d - S.lift[k]];
     }
@@ -142,9 +150,14 @@ function initHeroJourney(root, { gsap, assets, id }) {
     const o = offsets(elapsed);
     for (const k of KEYS) {
       const d = L.depth[k];
-      const sc = 1 + S.lift[k] * 0.004;
-      const ry = reduce ? 0 : mouse.x * 9 * d, rx = reduce ? 0 : -mouse.y * 7 * d;
+      const isCenter = k === 'center';
+      const entrance = isCenter ? 1 : reveal[arrivals.indexOf(k)];
+      const opacity = Math.min(1, entrance * 1.6);
+      const sc = (1 + S.lift[k] * 0.004) * (0.76 + 0.24 * entrance);
+      const still = reduce || (isCenter && !tl);
+      const ry = still ? 0 : mouse.x * 9 * d, rx = still ? 0 : -mouse.y * 7 * d;
       objEl[k].style.transform = `translate(${o[k][0]}px,${o[k][1]}px) perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${sc})`;
+      if (!isCenter) objEl[k].style.opacity = opacity;
       if (S.halo[k] > 0) {
         visibleHalos.add(k);
         glowEl[k].style.opacity = S.halo[k];
@@ -153,7 +166,7 @@ function initHeroJourney(root, { gsap, assets, id }) {
         glowEl[k].style.opacity = '0';
       }
       const lift = o[k][1];
-      shEl[k].style.opacity = Math.max(0.2, 0.9 - lift * 0.015);
+      shEl[k].style.opacity = Math.max(0.2, 0.9 - lift * 0.015) * opacity;
       shEl[k].style.transform = `translateX(${o[k][0] * 0.5}px) scale(${1 + lift * 0.01})`;
     }
     let dotVisible = false;
@@ -167,6 +180,7 @@ function initHeroJourney(root, { gsap, assets, id }) {
       if (wire.drawn !== draw) {
         wire.drawn = draw;
         for (const stroke of wire.strokes) {
+          stroke.style.visibility = draw > 0 ? '' : 'hidden';
           stroke.style.strokeDasharray = draw >= 1 ? 'none' : '1 1';
           stroke.style.strokeDashoffset = String(1 - draw);
         }
@@ -250,10 +264,24 @@ function initHeroJourney(root, { gsap, assets, id }) {
   }
 
   function intro() {
-    const i = gsap.timeline();
-    L.wires.forEach((_, n) => i.to(S.draw, { [n]: 1, duration: 0.45, ease: 'power2.inOut' }, 0.28 + n * 0.12));
-    i.call(() => { tl = loop(); }, null, '+=0.3');
-    return i;
+    const drawDuration = 0.34;
+    const arrivalPause = 0.13;
+    const timeline = gsap.timeline({ paused: true });
+    const pop = (index, at) => {
+      timeline.to(reveal, { [index]: 1, duration: 0.44, ease: 'back.out(1.25)' }, at);
+    };
+
+    pop(0, 0);
+    L.wires.forEach((_, index) => {
+      const start = index * (drawDuration + arrivalPause);
+      timeline.to(S.draw, { [index]: 1, duration: drawDuration, ease: 'power2.inOut' }, start);
+      pop(index + 1, start + drawDuration);
+    });
+    timeline.call(() => {
+      introFinished = true;
+      tl = loop();
+    }, null, '+=0.3');
+    return timeline;
   }
 
   function syncPlayback() {
@@ -274,8 +302,13 @@ function initHeroJourney(root, { gsap, assets, id }) {
     introTl = tl = undefined;
     resetSignal();
     mouse.x = mouse.y = mouse.tx = mouse.ty = 0;
-    S.draw.fill(reduce ? 1 : 0);
-    if (!reduce && imagesReady) introTl = intro();
+    introFinished ||= reduce;
+    S.draw.fill(introFinished ? 1 : 0);
+    reveal.fill(introFinished ? 1 : 0);
+    if (!reduce && imagesReady) {
+      if (introFinished) tl = loop();
+      else introTl = intro();
+    }
     syncPlayback();
     render();
   }
@@ -294,7 +327,10 @@ function initHeroJourney(root, { gsap, assets, id }) {
     if (disposed) return;
     imagesReady = true;
     root.dataset.ready = 'true';
-    if (!reduce) introTl = intro();
+    if (!reduce) {
+      if (introFinished) tl = loop();
+      else introTl = intro();
+    }
     syncPlayback();
   });
 

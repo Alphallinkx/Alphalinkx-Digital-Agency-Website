@@ -60,6 +60,7 @@ function ScrollController() {
         stopInertiaOnNavigate: true,
         virtualScroll: ({ deltaY, event }) => {
           if (!(event instanceof WheelEvent)) return false;
+          if (document.documentElement.hasAttribute('data-site-menu-open')) return false;
           if (event.defaultPrevented) return false;
           if (event.target instanceof Element && event.target.closest('textarea, select, [data-lenis-prevent], .site-header-menu')) return false;
           if (event.ctrlKey || event.shiftKey || !event.cancelable || deltaY === 0) return false;

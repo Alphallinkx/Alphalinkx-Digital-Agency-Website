@@ -29,6 +29,7 @@ function loadIcon(markup) {
 /** @param {HTMLElement} root @param {{items: string[][], speed?: number}} opts */
 function initChainRibbon(root, { items, speed = 64 }) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarsePointer = matchMedia('(pointer: coarse)');
   const uid = 'cr' + Math.random().toString(36).slice(2, 7);
 
   root.innerHTML = `
@@ -60,7 +61,8 @@ function initChainRibbon(root, { items, speed = 64 }) {
   const icons = new Map(items.map(([, key]) => [key, loadIcon(Object.hasOwn(ICONS, key) ? ICONS[key] : ICONS.seo)]));
 
   const sampleStep = 4;
-  let width, band, chip, length, points, left, right, copies, period;
+  let width, band, chip, length, points, left, right, pattern, period;
+  let desktopScroll = false, lightVisible = false;
   let offset = 0, velocity = 0, impulse = 0, hover = 1, hoverTarget = 1;
   let raf = 0, lastTime = 0, elapsed = 0, lastY = window.scrollY;
   let introStart, introduced = reducedMotion, visible = false, disposed = false;
@@ -143,6 +145,7 @@ function initChainRibbon(root, { items, speed = 64 }) {
 
   function build() {
     width = root.clientWidth || 1;
+    desktopScroll = width >= 640 && !coarsePointer.matches;
     // Match the reserved dimensions in chain-ribbon.css.
     band = Math.max(56, Math.min(84, width * .14), Math.min(152, width * .08));
     const strokeWidth = band + parseFloat(getComputedStyle(root).getPropertyValue('--cr-band-extra'));
@@ -179,26 +182,26 @@ function initChainRibbon(root, { items, speed = 64 }) {
     const crestDistance = crestIndex * sampleStep;
 
     period = 0;
-    const pattern = items.map(([label, key]) => {
+    pattern = items.map(([label, key]) => {
       const art = makeChip(label, icons.get(key), scale, fontFamily, crestDistance);
       const start = period;
       const gap = chip * 1.95;
       period += art.span + gap;
-      return { ...art, start, beadAt: start + art.span + gap / 2 };
+      return { ...art, start, beadOffset: art.span + gap / 2, copies: [] };
     });
-    const repeatCount = Math.ceil((right - left + chip * 2) / period) + 2;
-    copies = [];
     const fragment = document.createDocumentFragment();
-    for (let repeat = -1; repeat < repeatCount - 1; repeat++) {
-      for (const art of pattern) {
-        const sprite = art.sprite.cloneNode();
-        sprite.getContext('2d').drawImage(art.sprite, 0, 0);
+    for (const art of pattern) {
+      // Keep only the copies that can overlap the visible arc at the same time.
+      const count = Math.floor((right - left + chip * 2 + art.beadOffset) / period) + 1;
+      for (let index = 0; index < count; index++) {
+        const sprite = index === 0 ? art.sprite : art.sprite.cloneNode();
+        if (index > 0) sprite.getContext('2d').drawImage(art.sprite, 0, 0);
         const bead = document.createElement('div');
         bead.className = 'cr-bead';
         bead.style.width = bead.style.height = `${chip * .42}px`;
         bead.style.fontSize = `${chip}px`;
         fragment.append(bead, sprite);
-        copies.push({ ...art, sprite, bead, repeat, showChip: true, showBead: true });
+        art.copies.push({ sprite, bead, showChip: true, showBead: true });
       }
     }
     sprites.replaceChildren(fragment);
@@ -222,33 +225,43 @@ function initChainRibbon(root, { items, speed = 64 }) {
     introduced = chainProgress >= 1;
   }
 
+  function drawCopy(art, copy, start, from, to) {
+    const end = start + art.span;
+    const showChip = end >= from && start <= to;
+    if (showChip !== copy.showChip) {
+      copy.sprite.style.visibility = showChip ? '' : 'hidden';
+      copy.showChip = showChip;
+    }
+    if (showChip) {
+      const [x, y] = sample(start);
+      const [endX, endY] = sample(end);
+      const angle = Math.atan2(endY - y, endX - x);
+      copy.sprite.style.transform = `translate3d(${x - art.inset}px,${y - art.center}px,0) rotate(${angle}rad)`;
+    }
+
+    const distance = start + art.beadOffset;
+    const showBead = distance >= from && distance <= to;
+    if (showBead !== copy.showBead) {
+      copy.bead.style.visibility = showBead ? '' : 'hidden';
+      copy.showBead = showBead;
+    }
+    if (showBead) {
+      const [x, y] = sample(distance);
+      copy.bead.style.transform = `translate3d(${x - chip * .21}px,${y - chip * .21}px,0)`;
+    }
+  }
+
   function draw() {
     const phase = ((offset % period) + period) % period;
-    const first = Math.floor((left - chip) / period) * period + phase;
-    for (const art of copies) {
-      const start = first + art.repeat * period + art.start;
-      const end = start + art.span;
-      const showChip = end >= left - chip && start <= right + chip;
-      if (showChip !== art.showChip) {
-        art.sprite.style.visibility = showChip ? '' : 'hidden';
-        art.showChip = showChip;
-      }
-      if (showChip) {
-        const [x, y] = sample(start);
-        const [endX, endY] = sample(end);
-        const angle = Math.atan2(endY - y, endX - x);
-        art.sprite.style.transform = `translate3d(${x - art.inset}px,${y - art.center}px,0) rotate(${angle}rad)`;
-      }
-
-      const distance = start - art.start + art.beadAt;
-      const showBead = distance >= left - chip && distance <= right + chip;
-      if (showBead !== art.showBead) {
-        art.bead.style.visibility = showBead ? '' : 'hidden';
-        art.showBead = showBead;
-      }
-      if (showBead) {
-        const [x, y] = sample(distance);
-        art.bead.style.transform = `translate3d(${x - chip * .21}px,${y - chip * .21}px,0)`;
+    const from = left - chip;
+    const to = right + chip;
+    for (const art of pattern) {
+      const anchor = phase + art.start;
+      const repeat = Math.ceil((from - art.beadOffset - anchor) / period);
+      let start = anchor + repeat * period;
+      for (const copy of art.copies) {
+        drawCopy(art, copy, start, from, to);
+        start += period;
       }
     }
 
@@ -256,17 +269,20 @@ function initChainRibbon(root, { items, speed = 64 }) {
     const run = band * 1.6;
     const s = (1 - pulse) * (length + run) - run / 2;
     const glowing = !reducedMotion && introduced && pulse < 1 && s >= left - run && s <= right + run;
-    light.style.opacity = glowing ? Math.sin(pulse * Math.PI) : 0;
     if (glowing) {
+      light.style.opacity = Math.sin(pulse * Math.PI);
       const [x, y] = sample(s);
       const [endX, endY] = sample(s + run / 4);
       const [startX, startY] = sample(s - run / 4);
       light.style.transform = `translate3d(${x - run / 2}px,${y - 2}px,0) rotate(${Math.atan2(endY - startY, endX - startX)}rad)`;
+    } else if (lightVisible) {
+      light.style.opacity = '0';
     }
+    lightVisible = glowing;
   }
 
   function queueFrame() {
-    if (!raf && copies) raf = requestAnimationFrame(frame);
+    if (!raf && pattern) raf = requestAnimationFrame(frame);
   }
 
   function frame(now) {
@@ -277,22 +293,31 @@ function initChainRibbon(root, { items, speed = 64 }) {
     }
     if (!visible || document.hidden) return;
 
-    const dt = Math.min(.05, (now - (lastTime || now)) / 1000);
+    const frameTime = (now - (lastTime || now)) / 1000;
+    const dt = Math.min(.05, frameTime);
     lastTime = now;
     elapsed += dt;
     const drift = -speed * (band / 115);
     const scrollBoost = Math.min(1, band / 84);
     const y = window.scrollY;
-    if (!drag) impulse = Math.max(-900, Math.min(900, impulse - (y - lastY) * 4 * scrollBoost));
+    let scrollMotion = 0;
+    if (!drag) {
+      if (desktopScroll) {
+        const scrollSpeed = (lastY - y) / Math.max(frameTime, 1 / 120);
+        scrollMotion = Math.max(-420, Math.min(420, scrollSpeed * .42 * scrollBoost));
+      } else {
+        impulse = Math.max(-900, Math.min(900, impulse - (y - lastY) * 4 * scrollBoost));
+      }
+    }
     lastY = y;
     if (introStart === undefined) {
       introStart = elapsed;
-      velocity = impulse = drift * 8 * scrollBoost;
+      velocity = impulse = drift * (desktopScroll ? 2.5 : 8) * scrollBoost;
     }
     reveal();
     hover += (hoverTarget - hover) * (1 - Math.pow(.015, dt));
     impulse *= Math.pow(.06, dt);
-    velocity += (drift * hover + impulse - velocity) * (1 - Math.pow(.001, dt));
+    velocity += (drift * hover + impulse + scrollMotion - velocity) * (1 - Math.pow(.001, dt));
     if (!drag) offset += velocity * dt;
     draw();
     queueFrame();
@@ -315,7 +340,7 @@ function initChainRibbon(root, { items, speed = 64 }) {
   motion.addEventListener('pointerenter', () => { hoverTarget = .22; });
   motion.addEventListener('pointerleave', () => { hoverTarget = 1; });
   motion.addEventListener('pointerdown', event => {
-    if (drag || event.button !== 0 || !copies) return;
+    if (drag || event.button !== 0 || !pattern) return;
     drag = { id: event.pointerId, x: event.clientX, time: performance.now(), velocity: 0 };
     motion.setPointerCapture(event.pointerId);
     root.classList.add('is-drag');
